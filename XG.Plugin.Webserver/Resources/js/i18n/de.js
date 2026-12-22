@@ -187,6 +187,62 @@ define(['./module'], function (i18n) {
 				"Notification_Description_19": "Der übermittelte Name des Paketes {{ObjectName1}} unterscheided sich von dem erwarteten",
 
 				/* ************************************************************************************************************** */
+				/* REMOTE SEARCH                                                                                                  */
+				/* ************************************************************************************************************** */
+
+				"RemoteSearch_Mode_Disabled": "Deaktiviert",
+				"RemoteSearch_Mode_PrivateSearch": "!search <Wörter>",
+				"RemoteSearch_Mode_XdccSearch": "XDCC SEARCH <Wörter>",
+				"RemoteSearch_Nick": "Name des Bots, auch einer der nie etwas ankündigt",
+				"RemoteSearch_BotsHelp": "XG schickt Suchen nur an die Bots in dieser Liste, und nur wenn du es willst. Wähle den Befehl den dir die Regeln des Channels oder der Bot nennen, XG probiert keine Befehle aus. Ein falscher Befehl kann dazu führen dass du ignoriert oder gebannt wirst.",
+				"RemoteSearch_NoBots": "Manche Bots kündigen ihre Pakete nicht an, beantworten aber private Suchen. Wähle die Bots die XG fragen darf.",
+				"RemoteSearch_Help": "Das schickt eine private Nachricht an den Bot, sein Besitzer kann sie lesen:",
+				"RemoteSearch_FromMemory": "(schon bekannt, der Bot wurde nicht nochmal gefragt)",
+				"RemoteSearch_Truncated": "Der Bot hat mehr Treffer als diese. Suche nach genaueren Wörtern.",
+				"RemoteSearch_Ambiguous": "Der Bot hat diese Nummer mit verschiedenen Namen geschickt.",
+				"RemoteSearch_Messages": "Andere Nachrichten des Bots:",
+				"RemoteSearch_State_Searching": "warte auf den Bot",
+				"RemoteSearch_State_Receiving": "{{Count}} Treffer bis jetzt",
+				"RemoteSearch_State_Finished": "{{Count}} Treffer",
+				"RemoteSearch_State_NothingFound": "nichts gefunden",
+				"RemoteSearch_State_NoAnswer": "der Bot hat keine Treffer geschickt. Vielleicht ist er beschäftigt oder braucht einen anderen Befehl.",
+				"RemoteSearch_State_Cancelled": "angehalten, {{Count}} Treffer",
+				"RemoteSearch_Download_Queued": "wartet",
+				"RemoteSearch_Download_Downloading": "lädt",
+				"RemoteSearch_Download_Completed": "fertig",
+				"RemoteSearch_Download_Stopped": "angehalten",
+				"RemoteSearch_Error_CallFailed": "XG hat nicht geantwortet, bitte versuche es nochmal.",
+				"RemoteSearch_Error_ServerUnknown": "XG kennt diesen Server nicht mehr.",
+				"RemoteSearch_Error_ChannelUnknown": "XG kennt diesen Channel nicht mehr.",
+				"RemoteSearch_Error_NickInvalid": "Das ist kein gültiger Name für einen Bot.",
+				"RemoteSearch_Error_BotAlreadyConfigured": "Dieser Bot ist schon in der Liste.",
+				"RemoteSearch_Error_BotUnknown": "Dieser Bot ist nicht mehr in der Liste.",
+				"RemoteSearch_Error_BotDisabled": "Die Bot-Suche ist für diesen Bot deaktiviert.",
+				"RemoteSearch_Error_TermTooShort": "Bitte gib mindestens 3 Buchstaben oder Ziffern ein.",
+				"RemoteSearch_Error_TermTooLong": "Die Suche ist zu lang.",
+				"RemoteSearch_Error_TermInvalid": "Die Suche enthält Zeichen die nicht gesendet werden können.",
+				"RemoteSearch_Error_ServerNotConnected": "Der Server ist nicht verbunden.",
+				"RemoteSearch_Error_ChannelNotJoined": "XG ist nicht im Channel des Bots.",
+				"RemoteSearch_Error_BotNotInChannel": "Der Bot ist nicht im Channel.",
+				"RemoteSearch_Error_SearchRunning": "Der Bot beantwortet noch eine andere Suche.",
+				"RemoteSearch_Error_ListRunning": "XG empfängt gerade die Paketliste dieses Bots, bitte versuche es in einer Minute nochmal.",
+				"RemoteSearch_Error_Cooldown": "Bitte warte noch {{Seconds}} Sekunden, Bots ignorieren Benutzer die zu oft fragen.",
+				"RemoteSearch_Error_BotIgnoresUs": "Der Bot ignoriert XG im Moment, bitte warte ein paar Minuten.",
+				"RemoteSearch_Error_SendFailed": "Die Suche konnte nicht gesendet werden.",
+				"RemoteSearch_Error_Unsupported": "Der Bot kennt diesen Befehl nicht.",
+				"RemoteSearch_Error_ResultExpired": "Dieser Treffer ist zu alt, bitte suche nochmal.",
+				"RemoteSearch_Error_AlreadyQueued": "XG lädt diese Nummer schon: {{KnownName}}",
+				"RemoteSearch_Error_OtherFileKnown": "Der Bot hat mit dieser Nummer eine andere Datei angekündigt: {{KnownName}}",
+
+				"Remote search": "Bot-Suche",
+				"Bots for the remote search": "Bots für die Bot-Suche",
+				"Choose bots": "Bots wählen",
+				"Send private search": "Private Suche senden",
+				"Last searches": "Letzte Suchen",
+				"Stop waiting": "Nicht länger warten",
+				"Download anyway": "Trotzdem runterladen",
+
+				/* ************************************************************************************************************** */
 				/* OTHERS                                                                                                         */
 				/* ************************************************************************************************************** */
 

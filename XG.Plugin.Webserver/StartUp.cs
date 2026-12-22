@@ -28,6 +28,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.AspNet.SignalR;
+using Microsoft.AspNet.SignalR.Hubs;
 using Newtonsoft.Json;
 using Nancy;
 
@@ -48,6 +49,9 @@ namespace XG.Plugin.Webserver
 			settings.Converters.Add(new DoubleConverter());
 
 			GlobalHost.DependencyResolver.Register(typeof(JsonSerializer), () => JsonSerializer.Create(settings));
+
+			var authorizer = new SignalR.Hub.PasswordAuthorizer();
+			GlobalHost.HubPipeline.AddModule(new AuthorizeModule(authorizer, authorizer));
 
 			var hubConfiguration = new HubConfiguration();
 #if DEBUG

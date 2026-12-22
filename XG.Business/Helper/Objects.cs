@@ -88,7 +88,8 @@ namespace XG.Business.Helper
 						continue;
 					}
 					var packet = bot.Packet(aId);
-					if (packet != null && packet.Name == aName && packet.Size == aSize)
+					// one that is only known from a search does not count, it is not announced and goes away again
+					if (packet != null && !packet.FromRemoteSearch && packet.Name == aName && packet.Size == aSize)
 					{
 						return packet;
 					}
@@ -113,14 +114,14 @@ namespace XG.Business.Helper
 				var kept = new HashSet<string>();
 				foreach (var bot in ordered)
 				{
-					foreach (var packet in bot.Packets.Where(IsBusy))
+					foreach (var packet in bot.Packets.Where(packet => IsBusy(packet) && !packet.FromRemoteSearch))
 					{
 						kept.Add(DuplicateKey(packet));
 					}
 				}
 				foreach (var bot in ordered)
 				{
-					foreach (var packet in bot.Packets.Where(packet => !IsBusy(packet)))
+					foreach (var packet in bot.Packets.Where(packet => !IsBusy(packet) && !packet.FromRemoteSearch))
 					{
 						if (!kept.Add(DuplicateKey(packet)))
 						{
@@ -131,6 +132,24 @@ namespace XG.Business.Helper
 				}
 			}
 			return removed;
+		}
+
+		public const int RemoteSearchPacketHours = 24;
+
+		/// <summary>
+		/// Removes packets which are only known from a private search a day after they were requested, but not while they are queued or downloading.
+		/// The bot never announced them, so nothing else would ever update or remove them.
+		/// </summary>
+		public static int RemoveOldRemoteSearchPackets(Servers aServers)
+		{
+			DateTime oldest = DateTime.Now.AddHours(-RemoteSearchPacketHours);
+			Packet[] packets = (from server in aServers.All from channel in server.Channels from bot in channel.Bots from packet in bot.Packets
+			                    where packet.FromRemoteSearch && !IsBusy(packet) && packet.LastMentioned < oldest select packet).ToArray();
+			foreach (var packet in packets)
+			{
+				packet.Parent.RemovePacket(packet);
+			}
+			return packets.Length;
 		}
 
 		static bool IsBusy(Packet aPacket)

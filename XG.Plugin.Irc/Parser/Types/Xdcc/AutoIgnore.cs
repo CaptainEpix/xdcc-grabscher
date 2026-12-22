@@ -30,35 +30,52 @@ namespace XG.Plugin.Irc.Parser.Types.Xdcc
 {
 	public class AutoIgnore : ASaveBotMessageParser
 	{
+		static readonly string[] Regexes =
+		{
+			"Punish-ignore activated for .* \\(.*\\) (?<time_m>[0-9]*) minutes",
+			"Auto-ignore activated for .* lasting (?<time_m>[0-9]*)m(?<time_s>[0-9]*)s\\. Further messages will increase duration\\.",
+			"Zur Strafe wirst du .* \\(.*\\) f.r (?<time_m>[0-9]*) Minuten ignoriert(.|)",
+			"Auto-ignore activated for .* \\(.*\\)"
+		};
+
+		/// <summary>
+		/// Whether the bot tells that it ignores XG.
+		/// </summary>
+		/// <param name="aMessage"></param>
+		/// <param name="aSeconds">for how long, 0 if the bot does not tell it</param>
+		public static bool IsIgnored(string aMessage, out int aSeconds)
+		{
+			aSeconds = 0;
+			var match = Helper.Match(aMessage, Regexes);
+			int valueInt;
+			if (match.Success && int.TryParse(match.Groups["time_m"].ToString(), out valueInt))
+			{
+				aSeconds = valueInt * 60 + 1;
+				if (int.TryParse(match.Groups["time_s"].ToString(), out valueInt))
+				{
+					aSeconds += valueInt;
+				}
+			}
+			return match.Success;
+		}
+
 		protected override bool ParseInternal(Bot aBot, string aMessage)
 		{
-			string[] regexes =
-			{
-				"Punish-ignore activated for .* \\(.*\\) (?<time_m>[0-9]*) minutes",
-				"Auto-ignore activated for .* lasting (?<time_m>[0-9]*)m(?<time_s>[0-9]*)s\\. Further messages will increase duration\\.",
-				"Zur Strafe wirst du .* \\(.*\\) f.r (?<time_m>[0-9]*) Minuten ignoriert(.|)",
-				"Auto-ignore activated for .* \\(.*\\)"
-			};
-			var match = Helper.Match(aMessage, regexes);
-			if (match.Success)
+			int time;
+			bool ignored = IsIgnored(aMessage, out time);
+			if (ignored)
 			{
 				if (aBot.State == Bot.States.Waiting)
 				{
 					aBot.State = Bot.States.Idle;
 				}
 
-				int valueInt;
-				if (int.TryParse(match.Groups["time_m"].ToString(), out valueInt))
+				if (time > 0)
 				{
-					int time = valueInt * 60 + 1;
-					if (int.TryParse(match.Groups["time_s"].ToString(), out valueInt))
-					{
-						time += valueInt;
-					}
 					FireQueueRequestFromBot(this, new EventArgs<Bot, int>(aBot, time));
 				}
 			}
-			return match.Success;
+			return ignored;
 		}
 	}
 }

@@ -31,6 +31,7 @@ define([
 	'./packet',
 	'./main',
 	'./notification',
+	'./remoteSearch',
 	'./search',
 	'./snapshot'
 ], function () {});

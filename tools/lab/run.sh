@@ -14,7 +14,7 @@ STATE="$(realpath -m "$3")"
 LAB="$(cd "$(dirname "$0")" && pwd)"
 API_KEY="${XG_LAB_API_KEY:-0b1f5e2a-6c3d-4e7f-9a8b-1c2d3e4f5a6b}"
 IRC_PORT="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("port",16667))' "$SCENARIO")"
-CHANNEL="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("channel","#lab"))' "$SCENARIO")"
+CHANNEL="$(python3 -c 'import json,sys;c=json.load(open(sys.argv[1]));print(c.get("channels",[c.get("channel","#lab")])[0])' "$SCENARIO")"
 
 mkdir -p "$STATE/home"
 # LAB_XG_ONLY=1 restarts only XG, the fake network keeps running

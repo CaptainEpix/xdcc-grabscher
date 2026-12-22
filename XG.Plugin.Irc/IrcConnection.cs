@@ -29,6 +29,7 @@ using System.Linq;
 using System.Reflection;
 using Meebey.SmartIrc4net;
 using XG.Business.Helper;
+using XG.Business.RemoteSearch;
 using XG.Config.Properties;
 using XG.Extensions;
 using XG.Model.Domain;
@@ -51,6 +52,13 @@ namespace XG.Plugin.Irc
 		readonly TimedList<string> _latestPacketRequests = new TimedList<string>();
 		readonly List<XdccListEntry> _xdccListQueue = new List<XdccListEntry>();
 		readonly TimedList<string> _latestXdccListRequests = new TimedList<string>();
+
+		// bots that are sending their pack list as private lines; those look exactly like search results
+		readonly TimedList<string> _runningXdccLists = new TimedList<string>();
+		// a bot needs some time until it starts, and pauses between the lines
+		const int XdccListStartSeconds = 60;
+		const int XdccListPauseSeconds = 30;
+
 		readonly Queue<string> _userToAskForVersion = new Queue<string>();
 		DateTime _lastAskForVersionTime = DateTime.Now;
 
@@ -177,13 +185,14 @@ namespace XG.Plugin.Irc
 			LastContact = DateTime.Now;
 		}
 
-		void ClientOnMessage(object sender, EventArgs<Model.Domain.Channel, string, string> e)
+		void ClientOnMessage(object sender, EventArgs<Model.Domain.Channel, string, string, bool> e)
 		{
 			var message = new Message
 			{
 				Channel = e.Value1,
 				Nick = e.Value2,
-				Text = e.Value3
+				Text = e.Value3,
+				DuringSearch = e.Value4
 			};
 			Parser.Parse(message);
 
@@ -196,6 +205,29 @@ namespace XG.Plugin.Irc
 					entry.IncreaseTime();
 				}
 			}
+		}
+
+		RemoteSearchHandling ClientOnPrivateLine(string aNick, string aText)
+		{
+			var searcher = RemoteSearcher.Default;
+			if (searcher == null)
+			{
+				return RemoteSearchHandling.NotOurs;
+			}
+
+			var reply = SearchReplyParser.Parse(aText);
+			int seconds;
+			if (Irc.Parser.Types.Xdcc.AutoIgnore.IsIgnored(reply.Text, out seconds))
+			{
+				searcher.BotIgnoresUs(Server, aNick, Math.Max(seconds, 60));
+			}
+
+			var handling = searcher.HandleReply(Server, aNick, reply);
+			if (handling == RemoteSearchHandling.NotOurs && reply.Kind == RemoteSearchReply.Kinds.Pack)
+			{
+				_runningXdccLists.Add(aNick.ToLowerInvariant(), DateTime.Now.AddSeconds(XdccListPauseSeconds));
+			}
+			return handling;
 		}
 
 		void ClientOnChannelJoined(object sender, EventArgs<Model.Domain.Channel> e)
@@ -361,6 +393,7 @@ if (!String.IsNullOrEmpty(commandForLog) &&
 						if (_server.Connected)
 						{
 							_log.Info("RequestFromBot(" + aBot + ") requesting packet #" + tPacket.Id + " (" + tPacket.Name + ")");
+							aBot.SendingPackId = 0;
 							_client.XdccSend(tPacket);
 							_latestPacketRequests.Add(name, DateTime.Now.AddSeconds(Settings.Default.SamePacketRequestTime));
 
@@ -418,6 +451,7 @@ if (!String.IsNullOrEmpty(commandForLog) &&
 			_client.OnUserJoined += ClientOnUserJoined;
 			_client.OnQueueChannel += ClientOnQueueChannel;
 			_client.OnNotificationAdded += FireNotificationAdded;
+			_client.PrivateLineFilter = ClientOnPrivateLine;
 
 			ConnectionStarted = DateTime.Now;
 			_client.Connect();
@@ -439,6 +473,7 @@ if (!String.IsNullOrEmpty(commandForLog) &&
 			_client.OnUserJoined -= ClientOnUserJoined;
 			_client.OnQueueChannel -= ClientOnQueueChannel;
 			_client.OnNotificationAdded -= FireNotificationAdded;
+			_client.PrivateLineFilter = null;
 
 			_client.Disconnect();
 			_client = null;
@@ -541,9 +576,17 @@ if (!String.IsNullOrEmpty(commandForLog) &&
 				var entriesReady = (from e in _xdccListQueue where (e.WaitUntil - DateTime.Now).TotalSeconds < 0 && e.Commands.Count > 0 select e).ToArray();
 				foreach (var entry in entriesReady)
 				{
+					// the list has to wait, nobody could tell its lines from the results of the search
+					if (RemoteSearcher.Default != null && RemoteSearcher.Default.IsListening(Server, entry.User))
+					{
+						entry.IncreaseTime();
+						continue;
+					}
+
 					string command = entry.Commands.Dequeue();
 					_log.Info("TriggerXdccListRun(" + entry.User + ", " + command + ")");
 					_client.SendMessage(entry.User, command);
+					_runningXdccLists.Add(entry.User.ToLowerInvariant(), DateTime.Now.AddSeconds(XdccListStartSeconds));
 					_latestXdccListRequests.Add(entry.User + "@" + command, DateTime.Now.AddSeconds(Settings.Default.ChannelWaitTimeLong));
 
 					if (entry.Commands.Count == 0)
@@ -620,6 +663,42 @@ if (!String.IsNullOrEmpty(commandForLog) &&
 			{
 				_channelQueue.Add(aChannel, DateTime.Now.AddSeconds(aInt));
 			}
+		}
+
+		#endregion
+
+		#region REMOTE SEARCH
+
+		public RemoteSearchError CheckSearchBot(Model.Domain.Channel aChannel, string aNick)
+		{
+			var client = _client;
+			if (client == null || !client.IsConnected)
+			{
+				return RemoteSearchError.ServerNotConnected;
+			}
+			return client.IsUserInChannel(aChannel.Name, aNick) ? RemoteSearchError.None : RemoteSearchError.BotNotInChannel;
+		}
+
+		/// <summary>
+		/// Whether XG is going to ask the user for its pack list, or is receiving it.
+		/// </summary>
+		public bool IsXdccListRunning(string aNick)
+		{
+			_runningXdccLists.RemoveExpiredItems();
+			if (_runningXdccLists.Contains(aNick.ToLowerInvariant()))
+			{
+				return true;
+			}
+			lock (_xdccListQueue)
+			{
+				return _xdccListQueue.Any(entry => string.Equals(entry.User, aNick, StringComparison.OrdinalIgnoreCase));
+			}
+		}
+
+		public bool SendSearch(string aNick, string aText)
+		{
+			var client = _client;
+			return client != null && client.TrySendMessage(aNick, aText);
 		}
 
 		#endregion

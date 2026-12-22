@@ -34,5 +34,11 @@ namespace XG.Plugin.Irc.Parser
 		public string Nick { get; set; }
 
 		public string Text { get; set; }
+
+		/// <summary>
+		/// The bot wrote it privately while it answers a search. A hint to its pack list, like
+		/// "try a XDCC LIST", must not make XG ask for thousands of packets the user did not search for.
+		/// </summary>
+		public bool DuringSearch { get; set; }
 	}
 }

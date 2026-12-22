@@ -258,6 +258,7 @@ namespace XG.Plugin.Webserver.Search
 		/// Searches with already analyzed tokens. Every required and prefix token must match,
 		/// no excluded token may match. Without any required or prefix token all packets match.
 		/// Packets of bots which only offer passive DCC transfers can be left out, XG can not download them.
+		/// Packets XG only knows from a private search are never returned, their pack numbers can be outdated.
 		/// </summary>
 		public static Result GetResults(IEnumerable<string> aRequired, IEnumerable<string> aExcluded, IEnumerable<string> aPrefixes, bool aShowOfflineBots, bool aHidePassiveBots, int aStart, int aLimit, string aSort, bool aReverse)
 		{
@@ -289,6 +290,8 @@ namespace XG.Plugin.Webserver.Search
 			{
 				query.Add(new TermQuery(new Term("PassiveOnly", "1")), Occur.MUST_NOT);
 			}
+
+			query.Add(new TermQuery(new Term("RemoteOnly", "1")), Occur.MUST_NOT);
 
 			using (var reader = _writer.GetReader())
 			{
@@ -575,6 +578,7 @@ namespace XG.Plugin.Webserver.Search
 			doc.Add(new Field("LastUpdated", "" + aPacket.LastUpdated.ToTimestamp(), Field.Store.YES, Field.Index.NOT_ANALYZED));
 			doc.Add(new Field("Online", aPacket.Parent.Connected ? "1" : "0", Field.Store.YES, Field.Index.NOT_ANALYZED));
 			doc.Add(new Field("PassiveOnly", aPacket.Parent.OffersPassiveDccOnly ? "1" : "0", Field.Store.YES, Field.Index.NOT_ANALYZED));
+			doc.Add(new Field("RemoteOnly", aPacket.FromRemoteSearch ? "1" : "0", Field.Store.YES, Field.Index.NOT_ANALYZED));
 			doc.Add(new Field("Enabled", aPacket.Enabled ? "1" : "0", Field.Store.YES, Field.Index.NOT_ANALYZED));
 			doc.Add(new Field("Connected", aPacket.Connected ? "1" : "0", Field.Store.YES, Field.Index.NOT_ANALYZED));
 			return doc;

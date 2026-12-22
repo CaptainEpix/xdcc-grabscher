@@ -1,5 +1,5 @@
 // 
-//  HubAuthorizeAttribute.cs
+//  PasswordAuthorizer.cs
 //  This file is part of XG - XDCC Grabscher
 //  http://www.larsformella.de/lang/en/portfolio/programme-software/xg
 //
@@ -23,22 +23,31 @@
 //  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 //  
 
-using System;
 using Microsoft.AspNet.SignalR.Hubs;
 using Microsoft.AspNet.SignalR;
 
 namespace XG.Plugin.Webserver.SignalR.Hub
 {
-	public class HubAuthorizeAttribute : Attribute, IAuthorizeHubConnection, IAuthorizeHubMethodInvocation
+	/// <summary>
+	/// Only lets browsers that know the web password receive the events of a hub and call its methods.
+	/// It is registered for all hubs at once, so a new hub can not be left open by accident.
+	/// </summary>
+	public class PasswordAuthorizer : IAuthorizeHubConnection, IAuthorizeHubMethodInvocation
 	{
-		public virtual bool AuthorizeHubMethodInvocation (IHubIncomingInvokerContext hubIncomingInvokerContext, bool appliesToMethod)
+		public bool AuthorizeHubConnection(HubDescriptor hubDescriptor, IRequest request)
 		{
-			return true;
+			return KnowsPassword(request);
 		}
 
-		public virtual bool AuthorizeHubConnection (HubDescriptor hubDescriptor, IRequest request)
+		public bool AuthorizeHubMethodInvocation(IHubIncomingInvokerContext hubIncomingInvokerContext, bool appliesToMethod)
 		{
-			return request.Cookies.ContainsKey("xg.password") && request.Cookies["xg.password"].Value == Helper.PasswortHash;
+			return KnowsPassword(hubIncomingInvokerContext.Hub.Context.Request);
+		}
+
+		static bool KnowsPassword(IRequest aRequest)
+		{
+			Cookie cookie;
+			return !string.IsNullOrEmpty(Helper.PasswortHash) && aRequest.Cookies.TryGetValue("xg.password", out cookie) && cookie.Value == Helper.PasswortHash;
 		}
 	}
 }

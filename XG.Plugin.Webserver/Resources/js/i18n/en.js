@@ -107,6 +107,54 @@ define(['./module'], function (i18n) {
 				"Notification_Description_19": "The submitted name of the Packet {{ObjectName1}} is different from the expected",
 
 				/* ************************************************************************************************************** */
+				/* REMOTE SEARCH                                                                                                  */
+				/* ************************************************************************************************************** */
+
+				"RemoteSearch_Mode_Disabled": "Disabled",
+				"RemoteSearch_Mode_PrivateSearch": "!search <words>",
+				"RemoteSearch_Mode_XdccSearch": "XDCC SEARCH <words>",
+				"RemoteSearch_Nick": "Name of the bot, also one that never announces anything",
+				"RemoteSearch_BotsHelp": "XG only sends searches to the bots in this list, and only when you ask for it. Choose the command the rules of the channel or the bot tell you, XG does not try to find it out. A wrong command can get you ignored or banned.",
+				"RemoteSearch_NoBots": "Some bots do not announce their packets, but answer a private search. Choose the bots XG may ask.",
+				"RemoteSearch_Help": "This sends a private message to the bot, its owner can read it:",
+				"RemoteSearch_FromMemory": "(already known, the bot was not asked again)",
+				"RemoteSearch_Truncated": "The bot has more results than these. Search for more specific words.",
+				"RemoteSearch_Ambiguous": "The bot sent this number with different names.",
+				"RemoteSearch_Messages": "Other messages of the bot:",
+				"RemoteSearch_State_Searching": "waiting for the bot",
+				"RemoteSearch_State_Receiving": "{{Count}} results so far",
+				"RemoteSearch_State_Finished": "{{Count}} results",
+				"RemoteSearch_State_NothingFound": "nothing found",
+				"RemoteSearch_State_NoAnswer": "the bot did not send any results. It may be busy, or need another command.",
+				"RemoteSearch_State_Cancelled": "stopped, {{Count}} results",
+				"RemoteSearch_Download_Queued": "waiting",
+				"RemoteSearch_Download_Downloading": "downloading",
+				"RemoteSearch_Download_Completed": "complete",
+				"RemoteSearch_Download_Stopped": "stopped",
+				"RemoteSearch_Error_CallFailed": "XG did not answer, please try again.",
+				"RemoteSearch_Error_ServerUnknown": "XG does not know this server anymore.",
+				"RemoteSearch_Error_ChannelUnknown": "XG does not know this channel anymore.",
+				"RemoteSearch_Error_NickInvalid": "This is not a valid name for a bot.",
+				"RemoteSearch_Error_BotAlreadyConfigured": "This bot is already in the list.",
+				"RemoteSearch_Error_BotUnknown": "This bot is not in the list anymore.",
+				"RemoteSearch_Error_BotDisabled": "The remote search is disabled for this bot.",
+				"RemoteSearch_Error_TermTooShort": "Please enter at least 3 letters or digits.",
+				"RemoteSearch_Error_TermTooLong": "The search is too long.",
+				"RemoteSearch_Error_TermInvalid": "The search contains characters that can not be sent.",
+				"RemoteSearch_Error_ServerNotConnected": "The server is not connected.",
+				"RemoteSearch_Error_ChannelNotJoined": "XG is not in the channel of the bot.",
+				"RemoteSearch_Error_BotNotInChannel": "The bot is not in the channel.",
+				"RemoteSearch_Error_SearchRunning": "The bot is still answering another search.",
+				"RemoteSearch_Error_ListRunning": "XG is receiving the pack list of this bot, please try again in a minute.",
+				"RemoteSearch_Error_Cooldown": "Please wait {{Seconds}} more seconds, bots ignore users who ask too often.",
+				"RemoteSearch_Error_BotIgnoresUs": "The bot ignores XG at the moment, please wait some minutes.",
+				"RemoteSearch_Error_SendFailed": "The search could not be sent.",
+				"RemoteSearch_Error_Unsupported": "The bot does not know this command.",
+				"RemoteSearch_Error_ResultExpired": "This result is too old, please search again.",
+				"RemoteSearch_Error_AlreadyQueued": "XG is already downloading this number: {{KnownName}}",
+				"RemoteSearch_Error_OtherFileKnown": "The bot announced another file with this number: {{KnownName}}",
+
+				/* ************************************************************************************************************** */
 				/* OTHERS                                                                                                         */
 				/* ************************************************************************************************************** */
 

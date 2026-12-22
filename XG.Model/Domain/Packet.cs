@@ -24,6 +24,7 @@
 //  
 
 using System;
+using System.Text.RegularExpressions;
 using Db4objects.Db4o;
 
 namespace XG.Model.Domain
@@ -109,6 +110,30 @@ namespace XG.Model.Domain
 			set { SetProperty(ref _lastMentioned, value, "LastMentioned"); }
 		}
 
+		bool _fromRemoteSearch;
+
+		/// <summary>
+		/// XG only knows this packet from a private search, the bot did not announce it (yet). Nobody tells
+		/// XG when the bot gives the number to another file, so it is not offered to the *Arr applications.
+		/// </summary>
+		public bool FromRemoteSearch
+		{
+			get { return GetProperty(ref _fromRemoteSearch); }
+			set { SetProperty(ref _fromRemoteSearch, value, "FromRemoteSearch"); }
+		}
+
+		bool _requestedByRemoteSearch;
+
+		/// <summary>
+		/// The download was started from a search result: its pack number says nothing about the other
+		/// packets of the bot, and its name may be a description instead of the file name.
+		/// </summary>
+		public bool RequestedByRemoteSearch
+		{
+			get { return GetProperty(ref _requestedByRemoteSearch); }
+			set { SetProperty(ref _requestedByRemoteSearch, value, "RequestedByRemoteSearch"); }
+		}
+
 		public bool Next
 		{
 			get
@@ -121,6 +146,20 @@ namespace XG.Model.Domain
 		#endregion
 
 		#region HELPER
+
+		/// <summary>
+		/// Whether two names only differ in punctuation, spaces and case.
+		/// </summary>
+		public static bool IsSameName(string aName1, string aName2)
+		{
+			string name = OnlyLettersAndDigits(aName1);
+			return name != "" && name == OnlyLettersAndDigits(aName2);
+		}
+
+		static string OnlyLettersAndDigits(string aName)
+		{
+			return Regex.Replace((aName ?? "").ToLowerInvariant(), @"[^\p{L}\p{M}\p{N}]", "");
+		}
 
 		public override string ToString()
 		{

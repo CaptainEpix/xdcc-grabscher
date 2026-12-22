@@ -85,7 +85,9 @@
     <Compile Include="IrcConnection.cs" />
     <Compile Include="Parser\AParser.cs" />
     <Compile Include="Parser\Helper.cs" />
+    <Compile Include="Parser\PackListing.cs" />
     <Compile Include="Parser\Parser.cs" />
+    <Compile Include="Parser\SearchReplyParser.cs" />
     <Compile Include="Parser\Types\ASaveBotMessageParser.cs" />
     <Compile Include="Parser\Types\AParserWithExistingBot.cs" />
     <Compile Include="Parser\Types\Dcc\DownloadFromBot.cs" />

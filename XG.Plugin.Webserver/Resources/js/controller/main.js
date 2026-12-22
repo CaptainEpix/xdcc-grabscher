@@ -58,6 +58,8 @@ define(['./module'], function (ng) {
 				{
 					$scope.password = password;
 					$scope.passwordOk = true;
+					// XG checks the password of every request, so the cookie has to be there before the first one
+					ipCookie('xg.password', password, { expires: 21, path: '/' });
 					$.connection.hub.start({ transport: 'longPolling' }).done(
 						function ()
 						{
@@ -69,9 +71,39 @@ define(['./module'], function (ng) {
 							$scope.openErrorDialog(message);
 						}
 					);
+                                        var passwordTimer = null;
+
+                                        // a restarted XG does not accept this password hash anymore, so the page has to ask for the password again
+                                        var schedulePasswordCheck = function ()
+                                        {
+                                                if (passwordTimer != null)
+                                                {
+                                                        return;
+                                                }
+
+                                                passwordTimer = setTimeout(function ()
+                                                {
+                                                        $.ajax({ url: "/login", type: "POST", data: password, timeout: 10000 }).always(function ()
+                                                        {
+                                                                passwordTimer = null;
+                                                        }).fail(function (response)
+                                                        {
+                                                                if (response.status == 403)
+                                                                {
+                                                                        window.location.reload();
+                                                                }
+                                                                else
+                                                                {
+                                                                        schedulePasswordCheck();
+                                                                }
+                                                        });
+                                                }, 2000);
+                                        };
+
                                         $.connection.hub.error(function (message)
                                         {
                                                 console.warn("SignalR transport error:", message);
+                                                schedulePasswordCheck();
                                         });
 
                                         var reconnectTimer = null;
@@ -110,7 +142,6 @@ define(['./module'], function (ng) {
                                                 console.warn("SignalR disconnected; reconnecting automatically.");
                                                 scheduleSignalRReconnect();
                                         });
-					ipCookie('xg.password', password, { expires: 21, path: '/' });
 				});
 			}
 
@@ -230,6 +261,20 @@ define(['./module'], function (ng) {
 				}).result.finally(function ()
 				{
 					$scope.apiSignalr.visible(false);
+				});
+			};
+
+			$scope.openRemoteSearchDialog = function ()
+			{
+				$modal.open({
+					keyboard: true,
+					backdrop: true,
+					templateUrl: 'templates/dialog/remoteSearch.html',
+					controller: 'RemoteSearchDialogCtrl',
+					windowClass: 'remoteSearchDialog'
+				}).result.finally(function ()
+				{
+					$rootScope.$emit('OnRemoteSearchBotsChanged');
 				});
 			};
 

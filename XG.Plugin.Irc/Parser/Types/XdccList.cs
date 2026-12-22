@@ -32,6 +32,11 @@ namespace XG.Plugin.Irc.Parser.Types
 	{
 		public override bool Parse(Message aMessage)
 		{
+			if (aMessage.DuringSearch)
+			{
+				return false;
+			}
+
 			var regexes = new[]
 			{
 				".* XDCC LIST ALL(\"|'|)\\s*.*"

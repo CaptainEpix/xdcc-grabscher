@@ -52,8 +52,12 @@ namespace XG.Plugin.Irc.Parser.Types.Dcc
 				return false;
 			}
 
+			// only the offer right after the announcement is meant
+			int sendingPackId = tBot.SendingPackId;
+			tBot.SendingPackId = 0;
+
 			string offeredName = OfferedFileName(text);
-			Packet tPacket = FindEnabledPacket(tBot, offeredName);
+			Packet tPacket = FindEnabledPacket(tBot, offeredName) ?? FindRequestedPacket(tBot, sendingPackId);
 			if (tPacket == null)
 			{
 				// a bot re-sends a pending offer when it is asked again; if that offer is for a
@@ -65,6 +69,13 @@ namespace XG.Plugin.Irc.Parser.Types.Dcc
 					return true;
 				}
 				tPacket = tBot.OldestActivePacket();
+				if (tPacket != null && tPacket.RequestedByRemoteSearch && sendingPackId != 0)
+				{
+					// the name of a search result can be anything, but the bot told that this is another pack
+					Log.Warn("Parse() cancelling DCC offer from " + tBot + " for pack #" + sendingPackId + ", but XG wants " + tPacket);
+					FireSendMessage(this, new EventArgs<Server, SendType, string, string>(aMessage.Channel.Parent, SendType.Message, tBot.Name, "XDCC CANCEL"));
+					return true;
+				}
 			}
 			if (tPacket == null)
 			{
@@ -340,6 +351,16 @@ namespace XG.Plugin.Irc.Parser.Types.Dcc
 				return null;
 			}
 			return aBot.Packets.Where(p => p.Enabled && NameMatches(p, aOfferedName)).OrderBy(p => p.EnabledTime).FirstOrDefault();
+		}
+
+		/// <summary>
+		/// The enabled search result with the pack number the bot announced. A search can return a
+		/// description instead of the file name, so the name of such a packet does not have to match.
+		/// </summary>
+		static Packet FindRequestedPacket(Bot aBot, int aSendingPackId)
+		{
+			Packet tPacket = aSendingPackId > 0 ? aBot.Packet(aSendingPackId) : null;
+			return tPacket != null && tPacket.Enabled && tPacket.RequestedByRemoteSearch ? tPacket : null;
 		}
 
 		static bool NameMatches(Packet aPacket, string aOfferedName)

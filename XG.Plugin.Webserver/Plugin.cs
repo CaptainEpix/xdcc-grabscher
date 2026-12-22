@@ -105,8 +105,10 @@ namespace XG.Plugin.Webserver
 			Nancy.Helper.PasswortHash = passwortHash;
 			Nancy.Helper.OnShutdown += FireShutdown;
 
-			var options = new StartOptions("http://*:" + Settings.Default.WebserverPort)
+			// just the port listens on all addresses, Nowin does not accept a url with a wildcard like http://*:5556
+			var options = new StartOptions
 			{
+				Port = Settings.Default.WebserverPort,
 				ServerFactory = "Nowin"
 			};
 			_server = WebApp.Start<Startup>(options);

@@ -1,12 +1,20 @@
-# XG 3.3.3.2 — Mono/Docker Compatibility Fork
+# XG 3.3.4.0 — Mono/Docker Compatibility Fork
 
 This fork revives **XG (XDCC Grabscher) 3.3.0.0** for modern Mono and Docker environments.
 
 XG was originally created by **Lars Formella**. This fork preserves the original project, licensing, and attribution while applying compatibility and maintenance fixes needed to run XG on current systems.
 
-This compatibility release is based on XG 3.3.0.0 and reports itself as **XG 3.3.3.2**.
+This compatibility release is based on XG 3.3.0.0 and reports itself as **XG 3.3.4.0**.
 
 ## What's changed
+
+### 3.3.4.0
+
+- **Security: the web password now protects everything behind the web page.** Until now anybody who could reach the web port could read the API keys and the settings including the stored passwords, change the settings and start downloads without the password. If others could reach your port, change the passwords stored in XG and replace the API keys after the update
+- **Remote search**: search bots that only answer in a private message, and download from the results (see [Remote search](#remote-search))
+- After a restart of XG an open web page asks for the password again
+- Fixed offers and notices of a bot sitting in several of your channels going to the wrong channel's copy of the bot
+- Updated the embedded web server (Nowin), which could crash XG on rare occasions
 
 ### 3.3.3.2
 
@@ -65,10 +73,10 @@ Every release is published to the GitHub Container Registry:
 
 ```text
 ghcr.io/captainepix/xdcc-grabscher:latest
-ghcr.io/captainepix/xdcc-grabscher:3.3.3.2-mono2026
+ghcr.io/captainepix/xdcc-grabscher:3.3.4.0-mono2026
 ```
 
-`latest` follows the newest release; the versioned tag stays fixed. Use either one instead of `xdcc-grabscher:3.3.3.2` in the examples below if you do not want to build the image yourself.
+`latest` follows the newest release; the versioned tag stays fixed. Use either one instead of `xdcc-grabscher:3.3.4.0` in the examples below if you do not want to build the image yourself.
 
 On **unRAID**, install *XDCC-Grabscher* from Community Applications. The template already contains the ports, paths and the optional settings described below.
 
@@ -77,7 +85,7 @@ On **unRAID**, install *XDCC-Grabscher* from Community Applications. The templat
 From the repository root:
 
 ```bash
-docker build -t xdcc-grabscher:3.3.3.2 .
+docker build -t xdcc-grabscher:3.3.4.0 .
 ```
 
 ### Run
@@ -89,7 +97,7 @@ docker run -d \
   -p 5556:5556 \
   -v /path/to/config:/config \
   -v /path/to/downloads:/config/.config/XG/dl \
-  xdcc-grabscher:3.3.3.2
+  xdcc-grabscher:3.3.4.0
 ```
 
 Then open:
@@ -162,12 +170,38 @@ docker run -d \
   -e XG_PASSIVE_DCC_PORTS=50000-50004 \
   -v /path/to/config:/config \
   -v /path/to/downloads:/config/.config/XG/dl \
-  xdcc-grabscher:3.3.3.2
+  xdcc-grabscher:3.3.4.0
 ```
 
 **Behind a VPN** (e.g. XG sharing the network of a gluetun container): the ports have to be forwarded by the VPN provider, and not every provider offers that. Because XG looks up its address through its own connection, it finds the VPN's address by itself. If the provider forwards a fixed port, set it in `XG_PASSIVE_DCC_PORTS`; if the forwarded port changes on every connection, share gluetun's port file with XG and point `XG_PASSIVE_DCC_PORTS_FILE` at it.
 
 Only the address a bot announced may connect to a passive port; the port is closed again after the transfer or after 90 seconds without a connection. Without `XG_PASSIVE_DCC_PORTS`, passive offers are rejected as before, and bots which sent one are left out of the Prowlarr/Sonarr/Radarr search results for 7 days.
+
+## Remote search
+
+Some bots do not announce their packets in the channel, or only a part of them, but answer a search in a private message. XG can send such a search and download from the results.
+
+1. Open the settings menu (cog) and choose **Bots for the remote search**. Pick the server, the channel XG shares with the bot, the name of the bot (it does not have to be known to XG) and the command it understands:
+
+   | Command | Sends | Used by |
+   | --- | --- | --- |
+   | Disabled | nothing | the default |
+   | `!search <words>` | `/msg BOT !search words` | bots with their own search script |
+   | `XDCC SEARCH <words>` | `/msg BOT XDCC SEARCH words` | [iroffer-dinoex](https://github.com/dinoex/iroffer-dinoex) |
+
+   Look the command up in the rules of the channel or the help of the bot. XG never tries commands to find it out, a wrong one can get you ignored or banned.
+2. Click the paper plane in the menu bar, choose the bot, enter the words and press **Send private search**. The page shows the message it sends.
+3. **Download** puts a result into the normal queue of the bot. If the bot announced another file with the same number, XG asks first.
+
+What to know about it:
+
+- **Every search is a private message to a stranger.** The owner of the bot can read what you search for and see your nick and address. Nothing is sent before you press the button, nothing is repeated on its own, and the normal search stays local and sends nothing.
+- To keep bots from ignoring you, XG asks a bot at most once a minute and a network at most every 5 seconds, never while the bot is still answering or sending its pack list, and shows the results of the last 5 minutes again instead of asking twice.
+- Few bots tell when they are done. A search ends after 15 seconds without a new result, 30 seconds without any, or 5 minutes, and keeps up to 250 results.
+- Results are kept for 15 minutes and apart from the packets XG knows from announcements, a search never changes or removes one of those. Only a result you download becomes a packet; if the bot never announces it, XG removes it after a day, but not while it is waiting or downloading.
+- iroffer does not send sizes with its search results, and other bots may send a description instead of the file name. XG takes both from the bot when the download starts.
+- **Prowlarr, Sonarr and Radarr do not use it**, neither to search nor to find earlier results: their automatic searches would flood the bots.
+- The bots are stored in `remote-search.json` next to the XG database.
 
 ## Prowlarr / Sonarr / Radarr integration
 
@@ -359,13 +393,13 @@ The legacy SignalR/Nowin stack used by XG does not provide working WebSocket sup
 Application version:
 
 ```text
-3.3.3.2
+3.3.4.0
 ```
 
 Compatibility release/tag:
 
 ```text
-v3.3.3.2-mono2026
+v3.3.4.0-mono2026
 ```
 
 ## Original project

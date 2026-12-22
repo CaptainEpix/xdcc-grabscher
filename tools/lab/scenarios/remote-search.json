@@ -1,0 +1,35 @@
+{
+  "port": 16667,
+  "channels": ["#lab", "#garden"],
+  "announce_every": 20,
+  "bots": [
+    { "nick": "LAB-QUIET", "mode": "good", "ports": [43001, 43002], "announce": false,
+      "search": { "commands": ["!search"], "delay": 0.3 },
+      "packs": [
+        { "id": 12, "description": "A film about teapots", "name": "Pottery.2014.720p.mkv", "size": 3145728 },
+        { "id": 500, "name": "Teapots.Season.1.mkv", "size": 1048576, "gone": true },
+        { "id": 900, "name": "Teapots.S02E01.720p.mkv", "size": 2097152 },
+        { "id": 901, "name": "Spoons.S01E01.720p.mkv", "size": 2097152 } ] },
+    { "nick": "LAB-IROFFER", "mode": "good", "ports": [43003, 43004], "channels": ["#lab", "#garden"],
+      "search": { "commands": ["xdcc search"], "reply": "privmsg", "max": 2 },
+      "packs": [
+        { "id": 1, "name": "Cups.S01E01.720p.mkv", "size": 1048576 },
+        { "id": 2, "name": "Cups.S01E02.720p.mkv", "size": 2097152 },
+        { "id": 3, "name": "Cups.S01E03.720p.mkv", "size": 1048576 } ] },
+    { "nick": "LAB-EMPTY", "mode": "good", "ports": [43005], "announce": false,
+      "search": { "commands": ["xdcc search"] }, "packs": [] },
+    { "nick": "LAB-OLD", "mode": "good", "ports": [43006], "announce": false, "packs": [] }
+  ],
+  "networks": [
+    { "port": 16668, "channel": "#lab",
+      "bots": [
+        { "nick": "LAB-QUIET", "mode": "good", "ports": [43007], "announce": false,
+          "search": { "commands": ["!search"] },
+          "packs": [ { "id": 12, "name": "Teapots.From.Another.Network.mkv", "size": 1048576 } ] },
+        { "nick": "LAB-LISTER", "mode": "good", "ports": [43008], "list_hint": true,
+          "search": { "commands": ["!search"] },
+          "packs": [
+            { "id": 1, "name": "Plates.S01E01.720p.mkv", "size": 1048576 },
+            { "id": 2, "name": "Plates.S01E02.720p.mkv", "size": 1048576 } ] } ] }
+  ]
+}

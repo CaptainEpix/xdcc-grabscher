@@ -47,6 +47,16 @@ survive all of it.
 across two bots offering the same file and with a passive bot, and fails unless
 XG resumes and the finished files are complete and byte-identical.
 
+`tools/lab/check-remote-search.sh <build dir>` (about 3 minutes) sends private
+searches to bots on two networks, some of which never announce a pack. It fails
+if a search causes any other message than the one the bot expects, if the answers
+change packets or show up in the Newznab API, if a result can not be downloaded,
+or if the configured bots do not survive a restart.
+
+`tools/lab/check-web-password.sh <build dir>` calls every function of the web page
+without and with a wrong password (it asks XG for the list, so new functions are
+covered), and the APIs without a key. It fails if XG does or tells anything.
+
 The lab API key is `0b1f5e2a-6c3d-4e7f-9a8b-1c2d3e4f5a6b` (override with
 `XG_LAB_API_KEY`), so the Newznab and SABnzbd APIs can be driven with curl
 exactly like Prowlarr, Sonarr and Radarr do.
@@ -57,7 +67,9 @@ Files:
 - `scenarios/*.json` – bot setups
 - `XgLab.cs` – starts XG like XG.Application, seeds the lab server and API key
 - `kernel32shim.c` – lets the NuGet db4o build run on Linux Mono
-- `build.sh`, `run.sh`, `stop.sh`, `check.sh`, `check-resume.sh`, `torture.py`
+- `build.sh`, `run.sh`, `stop.sh`, `check.sh`, `check-resume.sh`,
+  `check-remote-search.sh`, `check-web-password.sh` (with `webpassword.py`),
+  `torture.py`
 
 Builds before the first-start fix may crash once while creating `xgsnapshots.db`
 (an existing issue in the RRD code); starting them again works.
