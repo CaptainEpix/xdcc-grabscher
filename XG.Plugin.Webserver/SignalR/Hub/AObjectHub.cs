@@ -32,7 +32,6 @@ using XG.Plugin.Webserver.SignalR.Hub.Model;
 
 namespace XG.Plugin.Webserver.SignalR.Hub
 {
-	[HubAuthorize]
 	public abstract class AObjectHub : Microsoft.AspNet.SignalR.Hub
 	{
 		public override Task OnConnected()

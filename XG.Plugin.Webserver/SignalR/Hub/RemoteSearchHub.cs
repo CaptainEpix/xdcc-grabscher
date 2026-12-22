@@ -28,7 +28,6 @@ namespace XG.Plugin.Webserver.SignalR.Hub
 	/// <summary>
 	/// Private searches on bots. Nothing is pushed to the browser, it asks for the results while it shows them.
 	/// </summary>
-	[HubAuthorizeCalls]
 	public class RemoteSearchHub : Microsoft.AspNet.SignalR.Hub
 	{
 		public class BotData

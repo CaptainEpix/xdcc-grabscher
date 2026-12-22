@@ -32,12 +32,35 @@ using log4net.Appender;
 using log4net.Core;
 using log4net.Layout;
 using log4net.Repository.Hierarchy;
+using Microsoft.AspNet.SignalR;
+using Microsoft.AspNet.SignalR.Hubs;
 using XG.Business;
 #if REMOTE_SEARCH
 using XG.Business.RemoteSearch;
 #endif
 using XG.Config.Properties;
 using XG.Model.Domain;
+
+// Prints how the calls of the web page end, the browser is not told why a call failed.
+class HubCallLog : HubPipelineModule
+{
+	protected override object OnAfterIncoming(object result, IHubIncomingInvokerContext context)
+	{
+		Print("answered", context);
+		return base.OnAfterIncoming(result, context);
+	}
+
+	protected override void OnIncomingError(ExceptionContext exceptionContext, IHubIncomingInvokerContext context)
+	{
+		Print(exceptionContext.Error is NotAuthorizedException ? "refused" : "failed", context);
+		base.OnIncomingError(exceptionContext, context);
+	}
+
+	static void Print(string aResult, IHubIncomingInvokerContext aContext)
+	{
+		Console.WriteLine("LAB hub call " + aResult + " " + aContext.MethodDescriptor.Hub.Name + "." + aContext.MethodDescriptor.Name);
+	}
+}
 
 class XgLab
 {
@@ -88,6 +111,7 @@ class XgLab
 			_app.ApiKeys.Add(key);
 		}
 
+		GlobalHost.HubPipeline.AddModule(new HubCallLog());
 		_app.AddPlugin(new XG.Plugin.Irc.Plugin());
 		var webServer = new XG.Plugin.Webserver.Plugin { RrdDB = _app.RrdDb };
 		webServer.OnShutdown += delegate { _app.Shutdown(webServer); };

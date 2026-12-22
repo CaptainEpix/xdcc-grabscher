@@ -39,7 +39,8 @@ DEFINE=()
 mcs "$LAB/XgLab.cs" -out:"$OUT/XgLab.exe" -nowarn:618 "${DEFINE[@]}" \
 	-r:"$OUT/XG.Business.dll" -r:"$OUT/XG.Config.dll" -r:"$OUT/XG.Model.dll" -r:"$OUT/XG.Plugin.dll" \
 	-r:"$OUT/XG.Plugin.Irc.dll" -r:"$OUT/XG.Plugin.Webserver.dll" -r:"$OUT/XG.Extensions.dll" \
-	-r:"$OUT/log4net.dll" -r:"$OUT/Db4objects.Db4o.dll" -r:"$OUT/SharpRobin.dll" -r:System.Configuration.dll
+	-r:"$OUT/log4net.dll" -r:"$OUT/Db4objects.Db4o.dll" -r:"$OUT/SharpRobin.dll" \
+	-r:"$OUT/Microsoft.AspNet.SignalR.Core.dll" -r:System.Configuration.dll
 
 gcc -shared -fPIC -o "$OUT/libkernel32shim.so" "$LAB/kernel32shim.c"
 cat >"$OUT/Db4objects.Db4o.dll.config" <<EOF

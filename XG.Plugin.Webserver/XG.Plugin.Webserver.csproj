@@ -159,10 +159,9 @@
     <Compile Include="SignalR\Hub\Helper.cs" />
     <Compile Include="SignalR\EventForwarder.cs" />
     <Compile Include="SignalR\Hub\Model\Domain\Result.cs" />
-    <Compile Include="SignalR\Hub\HubAuthorizeAttribute.cs" />
+    <Compile Include="SignalR\Hub\PasswordAuthorizer.cs" />
     <Compile Include="SignalR\Hub\PacketHub.cs" />
     <Compile Include="SignalR\Hub\SearchHub.cs" />
-    <Compile Include="SignalR\Hub\HubAuthorizeCallsAttribute.cs" />
     <Compile Include="SignalR\Hub\RemoteSearchHub.cs" />
     <Compile Include="SignalR\Hub\SnapshotHub.cs" />
     <Compile Include="SignalR\Hub\FileHub.cs" />
