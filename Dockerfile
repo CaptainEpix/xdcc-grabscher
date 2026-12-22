@@ -14,7 +14,7 @@ RUN mono /tmp/nuget.exe restore XG.sln \
  && xbuild XG.Application/XG.Application.csproj \
       /t:Rebuild \
       /p:Configuration=Build.Mono \
- && cp packages/Nowin.0.12.1.0/lib/net45/Nowin.dll \
+ && cp packages/Nowin.0.23.0/lib/net45/Nowin.dll \
       XG.Application/bin/Build.Mono/Nowin.dll
 
 

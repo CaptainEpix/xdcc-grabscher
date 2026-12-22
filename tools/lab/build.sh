@@ -27,7 +27,7 @@ mono "$NUGET" restore XG.sln -PackagesDirectory packages -NonInteractive >/dev/n
 xbuild XG.Application/XG.Application.csproj /p:Configuration=Build.Mono >"$WORK/build.log" 2>&1 || { tail -30 "$WORK/build.log"; exit 1; }
 
 BIN="$WORK/src/XG.Application/bin/Build.Mono"
-cp packages/Nowin.0.12.1.0/lib/net45/Nowin.dll "$BIN/"
+cp packages/Nowin.*/lib/net45/Nowin.dll "$BIN/"
 
 rm -rf "$OUT"
 mkdir -p "$OUT"

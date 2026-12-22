@@ -100,7 +100,7 @@
       <HintPath>..\packages\Lucene.Net.3.0.3\lib\NET40\Lucene.Net.dll</HintPath>
     </Reference>
     <Reference Include="Nowin">
-      <HintPath>..\packages\Nowin.0.12.1.0\lib\net45\Nowin.dll</HintPath>
+      <HintPath>..\packages\Nowin.0.23.0\lib\net45\Nowin.dll</HintPath>
     </Reference>
     <Reference Include="Nancy.Serialization.JsonNet">
       <HintPath>..\packages\Nancy.Serialization.JsonNet.0.23.2\lib\net40\Nancy.Serialization.JsonNet.dll</HintPath>
