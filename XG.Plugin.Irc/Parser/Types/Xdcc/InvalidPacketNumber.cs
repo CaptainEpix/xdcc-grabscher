@@ -41,7 +41,13 @@ namespace XG.Plugin.Irc.Parser.Types.Xdcc
 			if (match.Success)
 			{
 				Packet tPack = aBot.OldestActivePacket();
-				if (tPack != null)
+				if (tPack != null && tPack.RequestedByRemoteSearch)
+				{
+					// the number came from a search result, it says nothing about the packets the bot announces
+					tPack.Enabled = false;
+					aBot.RemovePacket(tPack);
+				}
+				else if (tPack != null)
 				{
 					// remove all packets with ids beeing greater than the current one because they MUST be missing, too
 					var tPackets = from packet in aBot.Packets where packet.Id >= tPack.Id select packet;

@@ -23,6 +23,20 @@ Every bot has a DCC behaviour, so failures seen with real bots can be replayed:
 "offer_name" makes a bot offer its files under another name than it announces.
   late       starts listening only some time after sending the offer
 
+"announce": false makes a bot that sits in the channel without announcing its
+packs. "search" makes it answer private searches:
+  "commands"  ["!search"], ["xdcc search"] or both; others are not understood
+  "reply"     "notice" (default) or "privmsg"
+  "max"       results it sends before "Search limit exceeded"
+  "delay"     seconds between two lines
+"!search" is answered like a pack list, "XDCC SEARCH" like iroffer does. A pack
+with a "description" is listed with that instead of its file name, and one with
+"gone" is still found, but can not be requested anymore. "list_hint" announces
+the XDCC LIST command, which bots answer with their packs as notices.
+
+A bot sits in the first of the "channels", or in all of its own "channels".
+"networks" in the scenario is a list of more networks with an own "port".
+
 Any bot can set "ignore_cancel" to keep its pending offer despite XDCC CANCEL,
 and "cut_after" to close the first "cut_times" transfers (default: all) after
 that many bytes, like a bot that drops connections ("cut_after" can also be a
@@ -94,18 +108,54 @@ class Bot:
         self.evil_count = 0
         self.cut_after = config.get("cut_after", 0)
         self.cut_times = config.get("cut_times", 1 << 30)
+        self.channels = [c.lower() for c in config.get("channels", network.channels[:1])]
+        self.announce = config.get("announce", True)
+        self.list_hint = config.get("list_hint", False)
+        self.search = config.get("search", {})
 
     def announce_lines(self):
         lines = ["** %d packs **  1 of 1 slot open" % len(self.packs)]
-        for pack in self.packs.values():
-            lines.append("#%d   0x [%s] %s" % (pack["id"], format_size(pack["size"]), pack["name"]))
-        return lines
+        if self.list_hint:
+            lines.append("** To request a list: \"/MSG %s XDCC LIST\" **" % self.nick)
+        return lines + [self.row(pack) for pack in self.packs.values() if not pack.get("gone")]
+
+    def row(self, pack):
+        return "#%d   0x [%s] %s" % (pack["id"], format_size(pack["size"]), pack.get("description", pack["name"]))
+
+    async def on_search(self, user, command, term):
+        log("bot_search", network=self.network.port, bot=self.nick, command=command, term=term)
+        if command not in self.search.get("commands", []):
+            if command == "xdcc search":
+                await user.notice(self.nick, "** Sorry, this command is unsupported")
+            return
+        found = [p for p in self.packs.values() if all(w in p.get("description", p["name"]).lower() for w in term.lower().split())]
+        limit = self.search.get("max", 1000)
+        if command == "!search":
+            lines = ["\x02Search results\x02 for %s:" % term] + ["\x02#%d\x02 " % p["id"] + self.row(p).split(" ", 1)[1] for p in found[:limit]]
+        else:
+            lines = ['Searching for "%s"...' % term] + [' - Pack #%d matches, "%s"' % (p["id"], p.get("description", p["name"])) for p in found[:limit]]
+        if len(found) > limit:
+            lines.append("Search limit exceeded, please check the packlist for more results.")
+        elif not found:
+            lines.append("Sorry, nothing was found, try a XDCC LIST")
+        for line in lines:
+            await (user.privmsg if self.search.get("reply") == "privmsg" else user.notice)(self.nick, line)
+            await asyncio.sleep(self.search.get("delay", 0))
 
     async def on_private(self, user, text):
         words = text.strip().split()
         command = " ".join(words[:2]).upper()
         if self.mode == "silent":
             log("bot_silent", bot=self.nick, user=user.nick, text=text)
+        elif words and words[0].lower() == "!search":
+            await self.on_search(user, "!search", " ".join(words[1:]))
+        elif command == "XDCC SEARCH":
+            await self.on_search(user, "xdcc search", " ".join(words[2:]))
+        elif command == "XDCC LIST":
+            log("bot_list", network=self.network.port, bot=self.nick)
+            for pack in self.packs.values():
+                await user.notice(self.nick, self.row(pack))
+                await asyncio.sleep(0.5)
         elif command == "XDCC SEND" and len(words) > 2:
             await self.on_send(user, words[2].lstrip("#"))
         elif command in ("XDCC REMOVE", "XDCC CANCEL") and self.ignore_cancel:
@@ -151,6 +201,8 @@ class Bot:
     async def on_send(self, user, pack_id):
         try:
             pack = self.packs[int(pack_id)]
+            if pack.get("gone"):
+                raise KeyError(pack_id)
         except (ValueError, KeyError):
             log("bot_invalid_pack", bot=self.nick, pack=pack_id)
             await user.notice(self.nick, "** Invalid Pack Number, Try Again")
@@ -290,7 +342,8 @@ class User:
 
 class Network:
     def __init__(self, config):
-        self.channel = config.get("channel", "#lab")
+        self.port = config.get("port", 16667)
+        self.channels = config.get("channels", [config.get("channel", "#lab")])
         self.announce_every = config.get("announce_every", 30)
         self.bots = {b["nick"].lower(): Bot(self, b) for b in config["bots"]}
         self.users = []
@@ -327,19 +380,19 @@ class Network:
         elif command == "PING":
             await user.send(":%s PONG %s :%s" % (SERVER, SERVER, rest.lstrip(":")))
         elif command == "JOIN":
-            channel = rest.split()[0].lstrip(":")
-            await user.send(":%s!xg@client JOIN :%s" % (user.nick, channel))
-            if channel.lower() == self.channel.lower():
-                names = " ".join("+" + b.nick for b in self.bots.values())
-                await user.send(":%s 332 %s %s :XG lab channel" % (SERVER, user.nick, channel))
-                await user.send(":%s 353 %s = %s :%s %s" % (SERVER, user.nick, channel, user.nick, names))
-                await user.send(":%s 366 %s %s :End of NAMES" % (SERVER, user.nick, channel))
-                log("user_joined", nick=user.nick, channel=channel)
-                asyncio.ensure_future(self.announce_to(user))
+            for channel in rest.split()[0].lstrip(":").split(","):
+                await user.send(":%s!xg@client JOIN :%s" % (user.nick, channel))
+                if channel.lower() in [c.lower() for c in self.channels]:
+                    names = " ".join("+" + b.nick for b in self.bots.values() if channel.lower() in b.channels)
+                    await user.send(":%s 332 %s %s :XG lab channel" % (SERVER, user.nick, channel))
+                    await user.send(":%s 353 %s = %s :%s %s" % (SERVER, user.nick, channel, user.nick, names))
+                    await user.send(":%s 366 %s %s :End of NAMES" % (SERVER, user.nick, channel))
+                    log("user_joined", nick=user.nick, channel=channel)
+                    asyncio.ensure_future(self.announce_to(user, channel))
         elif command == "PRIVMSG":
             target, _, text = rest.partition(" :")
             bot = self.bots.get(target.lower())
-            log("user_privmsg", nick=user.nick, target=target, text=text)
+            log("user_privmsg", network=self.port, nick=user.nick, target=target, text=text)
             if bot:
                 if text.startswith("\x01"):
                     if text.upper().startswith("\x01VERSION"):
@@ -355,23 +408,25 @@ class Network:
         elif command == "QUIT":
             user.writer.close()
 
-    async def announce_to(self, user):
+    async def announce_to(self, user, channel):
         await asyncio.sleep(1)
         while user in self.users:
             for bot in self.bots.values():
+                if not bot.announce or channel.lower() not in bot.channels:
+                    continue
                 for text in bot.announce_lines():
-                    await user.send(":%s!bot@%s PRIVMSG %s :%s" % (bot.nick, SERVER, self.channel, text))
+                    await user.send(":%s!bot@%s PRIVMSG %s :%s" % (bot.nick, SERVER, channel, text))
             await asyncio.sleep(self.announce_every)
 
 
 async def main(path):
     with open(path) as f:
         config = json.load(f)
-    network = Network(config)
-    server = await asyncio.start_server(network.handle, "127.0.0.1", config.get("port", 16667), reuse_address=True)
-    log("irc_listening", port=config.get("port", 16667), bots=[b.nick for b in network.bots.values()])
-    async with server:
-        await server.serve_forever()
+    servers = []
+    for network in [Network(c) for c in [config] + config.get("networks", [])]:
+        servers.append(await asyncio.start_server(network.handle, "127.0.0.1", network.port, reuse_address=True))
+        log("irc_listening", port=network.port, bots=[b.nick for b in network.bots.values()])
+    await asyncio.gather(*[s.serve_forever() for s in servers])
 
 
 if __name__ == "__main__":

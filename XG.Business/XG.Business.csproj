@@ -70,6 +70,9 @@
     <Reference Include="Db4objects.Db4o">
       <HintPath>..\packages\db4o-devel.8.1.184.15492\lib\net40\Db4objects.Db4o.dll</HintPath>
     </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>..\packages\Newtonsoft.Json.6.0.6\lib\net45\Newtonsoft.Json.dll</HintPath>
+    </Reference>
     <Reference Include="Quartz">
       <HintPath>..\packages\Quartz.2.2.4\lib\net40\Quartz.dll</HintPath>
     </Reference>
@@ -90,6 +93,12 @@
     <Compile Include="Job\BotWatchdog.cs" />
     <Compile Include="Job\Rrd.cs" />
     <Compile Include="Plugins.cs" />
+    <Compile Include="RemoteSearch\IRemoteSearchTransport.cs" />
+    <Compile Include="RemoteSearch\RemoteSearchBot.cs" />
+    <Compile Include="RemoteSearch\RemoteSearcher.cs" />
+    <Compile Include="RemoteSearch\RemoteSearchReply.cs" />
+    <Compile Include="RemoteSearch\RemoteSearchSession.cs" />
+    <Compile Include="RemoteSearch\RemoteSearchStore.cs" />
     <Compile Include="Helper\Objects.cs" />
   </ItemGroup>
   <ItemGroup>

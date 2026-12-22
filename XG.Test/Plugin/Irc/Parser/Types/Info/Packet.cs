@@ -132,5 +132,26 @@ namespace XG.Test.Plugin.Irc.Parser.Types.Info
 			Parse(parser, "#44   0x [1.0M] Another.Show.S01E01.720p.mkv");
 			Assert.IsFalse(packet.Enabled);
 		}
+
+		[Test]
+		public void AnnouncementOfSearchResultTest()
+		{
+			var parser = new XG.Plugin.Irc.Parser.Types.Info.Packet();
+			var packet = new XG.Model.Domain.Packet { Id = 60, Name = "Blue Teapot S01E01 [720p].mkv", FromRemoteSearch = true, RequestedByRemoteSearch = true, Enabled = true };
+			Bot.AddPacket(packet);
+
+			Parse(parser, "#60   0x [1.0M] Blue.Teapot.S01E01.720p.mkv");
+			Assert.AreSame(packet, Bot.Packet(60));
+			Assert.IsTrue(packet.Enabled, "the same file, only written in another way");
+			Assert.IsFalse(packet.FromRemoteSearch, "now the bot announced it");
+			Assert.IsTrue(packet.RequestedByRemoteSearch, "the running download still is");
+			Assert.AreEqual("Blue.Teapot.S01E01.720p.mkv", packet.Name);
+			Assert.AreEqual(1024 * 1024, packet.Size);
+
+			Parse(parser, "#60   0x [1.0M] Red.Teapot.S01E01.720p.mkv");
+			Assert.IsFalse(packet.Enabled);
+			Parse(parser, "#60   0x [1.0M] Red.Teapot.S01E01.720p.mkv");
+			Assert.IsFalse(packet.RequestedByRemoteSearch);
+		}
 	}
 }

@@ -282,6 +282,43 @@ td .highlight .name, td.bold
 	margin-top: 3px;
 }
 
+.remoteSearchDialog .modal-dialog
+{
+	width: 850px;
+}
+
+.remoteSearchDialog .table td
+{
+	vertical-align: middle;
+}
+
+#remoteSearch .form-inline .form-control
+{
+	width: auto;
+	display: inline-block;
+}
+
+#remoteSearch .form-inline input.form-control
+{
+	width: 350px;
+}
+
+#remoteSearch .table td
+{
+	vertical-align: middle;
+}
+
+#remoteSearch .messages
+{
+	max-height: 150px;
+	white-space: pre-wrap;
+}
+
+#remoteSearch .recent
+{
+	margin: 10px 0;
+}
+
 .configDialog .modal-dialog
 {
 	width: 850px;

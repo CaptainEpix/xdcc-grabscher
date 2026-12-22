@@ -169,6 +169,32 @@ docker run -d \
 
 Only the address a bot announced may connect to a passive port; the port is closed again after the transfer or after 90 seconds without a connection. Without `XG_PASSIVE_DCC_PORTS`, passive offers are rejected as before, and bots which sent one are left out of the Prowlarr/Sonarr/Radarr search results for 7 days.
 
+## Remote search
+
+Some bots do not announce their packets in the channel, or only a part of them, but answer a search in a private message. XG can send such a search and download from the results.
+
+1. Open the settings menu (cog) and choose **Bots for the remote search**. Pick the server, the channel XG shares with the bot, the name of the bot (it does not have to be known to XG) and the command it understands:
+
+   | Command | Sends | Used by |
+   | --- | --- | --- |
+   | Disabled | nothing | the default |
+   | `!search <words>` | `/msg BOT !search words` | bots with their own search script |
+   | `XDCC SEARCH <words>` | `/msg BOT XDCC SEARCH words` | [iroffer-dinoex](https://github.com/dinoex/iroffer-dinoex) |
+
+   Look the command up in the rules of the channel or the help of the bot. XG never tries commands to find it out, a wrong one can get you ignored or banned.
+2. Click the paper plane in the menu bar, choose the bot, enter the words and press **Send private search**. The page shows the message it sends.
+3. **Download** puts a result into the normal queue of the bot. If the bot announced another file with the same number, XG asks first.
+
+What to know about it:
+
+- **Every search is a private message to a stranger.** The owner of the bot can read what you search for and see your nick and address. Nothing is sent before you press the button, nothing is repeated on its own, and the normal search stays local and sends nothing.
+- To keep bots from ignoring you, XG asks a bot at most once a minute and a network at most every 5 seconds, never while the bot is still answering or sending its pack list, and shows the results of the last 5 minutes again instead of asking twice.
+- Few bots tell when they are done. A search ends after 15 seconds without a new result, 30 seconds without any, or 5 minutes, and keeps up to 250 results.
+- Results are kept for 15 minutes and apart from the packets XG knows from announcements, a search never changes or removes one of those. Only a result you download becomes a packet; if the bot never announces it, XG removes it after a day, but not while it is waiting or downloading.
+- iroffer does not send sizes with its search results, and other bots may send a description instead of the file name. XG takes both from the bot when the download starts.
+- **Prowlarr, Sonarr and Radarr do not use it**, neither to search nor to find earlier results: their automatic searches would flood the bots.
+- The bots are stored in `remote-search.json` next to the XG database.
+
 ## Prowlarr / Sonarr / Radarr integration
 
 XG can act as an **indexer** for Prowlarr and as a **download client** for Sonarr, Radarr and Prowlarr. Nothing has to be patched or installed next to XG:

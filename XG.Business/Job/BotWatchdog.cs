@@ -69,6 +69,12 @@ namespace XG.Business.Job
 			{
 				Log.Info("Execute() removed " + duplicates + " packets a bot offers in several channels");
 			}
+
+			int old = Helper.Objects.RemoveOldRemoteSearchPackets(Servers);
+			if (old > 0)
+			{
+				Log.Info("Execute() removed " + old + " old packets found by remote searches");
+			}
 		}
 	}
 }

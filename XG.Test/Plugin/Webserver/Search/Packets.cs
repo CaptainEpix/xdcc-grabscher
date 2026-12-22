@@ -114,6 +114,30 @@ namespace XG.Test.Plugin.Webserver.Search
 		}
 
 		[Test]
+		public void SearchResultsAreNotOfferedToNewznabTest()
+		{
+			Func<string, int> total = term => XG.Plugin.Webserver.Search.Packets.GetResults(new[] { term }, new string[0], new string[0], false, false, 0, 10, "Size", false).Total;
+			var packet = CreatePacket(77, "Blue.Teapot.s01e01.mkv", 77);
+			packet.FromRemoteSearch = true;
+			bot1.AddPacket(packet);
+			try
+			{
+				Assert.AreEqual(0, total("teapot"));
+				Assert.AreEqual(8, total("under"));
+				Assert.AreEqual(1, GetResults("teapot", 0, false, 0, 4).Total, "the user sees the download");
+
+				// the bot announced it meanwhile
+				packet.FromRemoteSearch = false;
+				packet.Commit();
+				Assert.AreEqual(1, total("teapot"));
+			}
+			finally
+			{
+				bot1.RemovePacket(packet);
+			}
+		}
+
+		[Test]
 		public void SearchSingleStringTest()
 		{
 			var result = GetResults("under", 0, true, 0, 4);

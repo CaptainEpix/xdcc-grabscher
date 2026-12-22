@@ -1,0 +1,88 @@
+<!--
+//
+//  remoteSearch.html
+//  This file is part of XG - XDCC Grabscher
+//  http://www.larsformella.de/lang/en/portfolio/programme-software/xg
+//
+//  This program is free software; you can redistribute it and/or modify
+//  it under the terms of the GNU General Public License as published by
+//  the Free Software Foundation; either version 2 of the License, or
+//  (at your option) any later version.
+//
+//  This program is distributed in the hope that it will be useful,
+//  but WITHOUT ANY WARRANTY; without even the implied warranty of
+//  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+//  GNU General Public License for more details.
+//
+//  You should have received a copy of the GNU General Public License
+//  along with this program; if not, write to the Free Software
+//  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+//
+-->
+
+<div class="modal-header">
+	<button type="button" ng-click="$dismiss()" class="close">&times;</button>
+	<h4 class="modal-title" translate>Bots for the remote search</h4>
+</div>
+<div class="modal-body">
+	<p translate>RemoteSearch_BotsHelp</p>
+	<table class="table" ng-show="bots.length > 0">
+		<thead>
+			<tr>
+				<th translate>Bot</th>
+				<th translate>Channel</th>
+				<th translate>Server</th>
+				<th width="210" translate>Command</th>
+				<th width="30"></th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr ng-repeat="entry in bots track by entry.Guid">
+				<td class="fullText">{{entry.Nick}}</td>
+				<td class="fullText">{{entry.Channel}}</td>
+				<td class="fullText">{{entry.Server}}</td>
+				<td>
+					<select class="form-control input-sm" ng-model="entry.Mode" ng-options="('RemoteSearch_Mode_' + mode)|translate for mode in modes" ng-change="change(entry)"></select>
+				</td>
+				<td class="text-right">
+					<span class="glyphicon glyphicon-remove-circle ScarletRedMiddle clickAble" ng-click="remove(entry)" title="{{'Remove'|translate}}"></span>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+	<form class="form-horizontal" ng-submit="add()">
+		<div class="form-group">
+			<label class="col-lg-3 control-label" for="remoteSearchServer" translate>Server</label>
+			<div class="col-lg-9">
+				<select id="remoteSearchServer" class="form-control" ng-model="bot.Server" ng-options="server.Name for server in servers" ng-change="serverChanged()"></select>
+			</div>
+		</div>
+		<div class="form-group">
+			<label class="col-lg-3 control-label" for="remoteSearchChannel" translate>Channel</label>
+			<div class="col-lg-9">
+				<select id="remoteSearchChannel" class="form-control" ng-model="bot.Channel" ng-options="channel for channel in bot.Server.Channels" ng-change="channelChanged()"></select>
+			</div>
+		</div>
+		<div class="form-group">
+			<label class="col-lg-3 control-label" for="remoteSearchNick" translate>Bot</label>
+			<div class="col-lg-9">
+				<input id="remoteSearchNick" type="text" class="form-control" list="remoteSearchKnownBots" autocomplete="off" maxlength="64" ng-model="bot.Nick" placeholder="{{'RemoteSearch_Nick'|translate}}"/>
+				<datalist id="remoteSearchKnownBots">
+					<option ng-repeat="name in knownBots" value="{{name}}"></option>
+				</datalist>
+			</div>
+		</div>
+		<div class="form-group">
+			<label class="col-lg-3 control-label" for="remoteSearchMode" translate>Command</label>
+			<div class="col-lg-9">
+				<select id="remoteSearchMode" class="form-control" ng-model="bot.Mode" ng-options="('RemoteSearch_Mode_' + mode)|translate for mode in modes"></select>
+			</div>
+		</div>
+		<alert ng-show="error" type="danger"><span>{{('RemoteSearch_Error_' + error)|translate}}</span></alert>
+		<div class="form-group">
+			<div class="col-lg-offset-3 col-lg-9">
+				<button type="submit" class="btn btn-primary" ng-disabled="!canAdd()" translate>Add</button>
+			</div>
+		</div>
+	</form>
+</div>

@@ -126,6 +126,53 @@ namespace XG.Test.Plugin.Irc.Parser.Types.Dcc
 		}
 
 		[Test]
+		public void SearchResultWithDescriptionTest()
+		{
+			// the name of a search result has nothing in common with the file name, the pack number has to tell
+			var requested = AddPacket(12, "A nice film about teapots", false);
+			requested.RequestedByRemoteSearch = true;
+			requested.Enabled = true;
+			// XG knows the same file from another pack, but does not want it from there
+			AddPacket(80, "Teapots.2014.mkv", false);
+			var parser = new XG.Plugin.Irc.Parser.Types.Dcc.DownloadFromBot();
+			EventArgs<Packet, Int64, IPAddress, int> raisedEvent = null;
+			string sentMessage = null;
+			parser.OnAddDownload += (sender, e) => raisedEvent = e;
+			parser.OnSendMessage += (sender, e) => sentMessage = e.Value4;
+
+			Parse(new XG.Plugin.Irc.Parser.Types.Xdcc.XdccSending(), "** Sending you queued pack #12 (\"A nice film about teapots\"), which is 100B. (resume supported)");
+			Assert.AreEqual(12, Bot.SendingPackId);
+			Parse(parser, "\u0001DCC SEND Teapots.2014.mkv 1203194610 45000 100\u0001");
+
+			Assert.IsNull(sentMessage);
+			Assert.AreSame(requested, raisedEvent.Value1);
+			Assert.AreEqual(0, Bot.SendingPackId, "it only counts for one offer");
+		}
+
+		[Test]
+		public void OfferForAnotherPackIsNotTheSearchResultTest()
+		{
+			Packet.Enabled = false;
+			var requested = AddPacket(12, "A nice film about teapots", false);
+			requested.RequestedByRemoteSearch = true;
+			requested.Enabled = true;
+			var parser = new XG.Plugin.Irc.Parser.Types.Dcc.DownloadFromBot();
+			EventArgs<Packet, Int64, IPAddress, int> raisedEvent = null;
+			string sentMessage = null;
+			parser.OnAddDownload += (sender, e) => raisedEvent = e;
+			parser.OnSendMessage += (sender, e) => sentMessage = e.Value4;
+
+			Parse(new XG.Plugin.Irc.Parser.Types.Xdcc.XdccSending(), "** Sending you pack #13 (\"Spoons\"), which is 100B.");
+			Parse(parser, "\u0001DCC SEND Spoons.mkv 1203194610 45000 100\u0001");
+			Assert.IsNull(raisedEvent);
+			Assert.AreEqual("XDCC CANCEL", sentMessage);
+
+			// without a number it is the only thing XG asked for
+			Parse(parser, "\u0001DCC SEND Teapots.2014.mkv 1203194610 45000 100\u0001");
+			Assert.AreSame(requested, raisedEvent.Value1);
+		}
+
+		[Test]
 		public void PassiveDccOfferTest()
 		{
 			// port 0 asks XG to listen (reverse DCC), which it does not support

@@ -233,6 +233,20 @@ define(['./module'], function (ng) {
 				});
 			};
 
+			$scope.openRemoteSearchDialog = function ()
+			{
+				$modal.open({
+					keyboard: true,
+					backdrop: true,
+					templateUrl: 'templates/dialog/remoteSearch.html',
+					controller: 'RemoteSearchDialogCtrl',
+					windowClass: 'remoteSearchDialog'
+				}).result.finally(function ()
+				{
+					$rootScope.$emit('OnRemoteSearchBotsChanged');
+				});
+			};
+
 			$scope.configSignalr = new SignalrFactory();
 			$scope.configSignalr.initialize('configHub', $scope, 'config');
 			$scope.config = [];

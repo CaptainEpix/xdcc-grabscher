@@ -33,7 +33,10 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 cp -r "$BIN/." "$OUT/"
 
-mcs "$LAB/XgLab.cs" -out:"$OUT/XgLab.exe" -nowarn:618 \
+# older versions do not have the private searches
+DEFINE=()
+[[ -d XG.Business/RemoteSearch ]] && DEFINE=(-define:REMOTE_SEARCH)
+mcs "$LAB/XgLab.cs" -out:"$OUT/XgLab.exe" -nowarn:618 "${DEFINE[@]}" \
 	-r:"$OUT/XG.Business.dll" -r:"$OUT/XG.Config.dll" -r:"$OUT/XG.Model.dll" -r:"$OUT/XG.Plugin.dll" \
 	-r:"$OUT/XG.Plugin.Irc.dll" -r:"$OUT/XG.Plugin.Webserver.dll" -r:"$OUT/XG.Extensions.dll" \
 	-r:"$OUT/log4net.dll" -r:"$OUT/Db4objects.Db4o.dll" -r:"$OUT/SharpRobin.dll" -r:System.Configuration.dll

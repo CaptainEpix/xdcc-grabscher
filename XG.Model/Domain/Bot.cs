@@ -216,6 +216,18 @@ namespace XG.Model.Domain
 			set { SetProperty(ref _hasNetworkProblems, value, "HasNetworkProblems"); }
 		}
 
+		[Transient]
+		int _sendingPackId;
+
+		/// <summary>
+		/// The pack number the bot named when it announced its current offer, 0 if it did not name one.
+		/// </summary>
+		public int SendingPackId
+		{
+			get { return _sendingPackId; }
+			set { _sendingPackId = value; }
+		}
+
 		#endregion
 
 		#region CHILDREN
@@ -236,6 +248,22 @@ namespace XG.Model.Domain
 			{
 				return null;
 			}
+		}
+
+		/// <summary>
+		/// Whether XG wants something from this bot, without copying or sorting its packets.
+		/// </summary>
+		public bool HasEnabledPacket
+		{
+			get { return FindChild(child => child.Enabled) != null; }
+		}
+
+		/// <summary>
+		/// Whether XG wants something from this bot that was found by a private search.
+		/// </summary>
+		public bool HasPacketRequestedByRemoteSearch
+		{
+			get { return FindChild(child => child.Enabled && ((Packet) child).RequestedByRemoteSearch) != null; }
 		}
 
 		public bool AddPacket(Packet aPacket)

@@ -24,8 +24,6 @@
 //  
 
 using System;
-using System.Threading;
-using XG.Extensions;
 using XG.Model.Domain;
 
 namespace XG.Plugin.Irc.Parser.Types.Info
@@ -34,12 +32,8 @@ namespace XG.Plugin.Irc.Parser.Types.Info
 	{
 		public override bool Parse(Message aMessage)
 		{
-			string[] regexes =
-			{
-				"#(?<pack_id>\\d+)(\u0240|)\\s+(\\d*)x\\s+\\[\\s*(?<pack_size>[\\<\\>\\d.]+)(?<pack_add>[BbGgiKMs]+)\\]\\s+(?<pack_name>.*)"
-			};
-			var match = Helper.Match(aMessage.Text, regexes);
-			if (match.Success)
+			var listing = PackListing.Parse(aMessage.Text);
+			if (listing != null)
 			{
 				string tUserName = aMessage.Nick;
 				Bot tBot = aMessage.Channel.Bot(tUserName);
@@ -54,19 +48,14 @@ namespace XG.Plugin.Irc.Parser.Types.Info
 
 				try
 				{
-					int tPacketId;
-					try
+					if (!listing.Id.HasValue)
 					{
-						tPacketId = int.Parse(match.Groups["pack_id"].ToString());
-					}
-					catch (Exception ex)
-					{
-						Log.Fatal("Parse() " + tBot + " - can not parse packet id from string: " + aMessage, ex);
+						Log.Fatal("Parse() " + tBot + " - can not parse packet id from string: " + aMessage.Text);
 						return false;
 					}
-
-					string name = RemoveSpecialIrcCharsFromPacketName(match.Groups["pack_name"].ToString());
-					Int64? size = ParseSize(match);
+					int tPacketId = listing.Id.Value;
+					string name = listing.Name;
+					Int64? size = listing.Size;
 
 					Model.Domain.Packet tPack = tBot.Packet(tPacketId);
 					if (tPack == null)
@@ -86,6 +75,17 @@ namespace XG.Plugin.Irc.Parser.Types.Info
 
 					// older versions dropped every non-ASCII letter and apostrophe; such a name is still the same file
 					bool sameFile = tPack.Name == LegacyName(name);
+					if (tPack.FromRemoteSearch)
+					{
+						// now it is an announced packet like any other; a search may have written its name differently
+						sameFile = Model.Domain.Packet.IsSameName(tPack.Name, name);
+						tPack.FromRemoteSearch = false;
+					}
+					if (!tPack.Enabled)
+					{
+						// the next download is based on this announcement, no longer on the search
+						tPack.RequestedByRemoteSearch = false;
+					}
 					if (tPack.Name != name && tPack.Name != "" && !sameFile)
 					{
 						tPack.Enabled = false;
@@ -145,51 +145,14 @@ namespace XG.Plugin.Irc.Parser.Types.Info
 				tBot.Commit();
 				aMessage.Channel.Commit();
 			}
-			return match.Success;
+			return listing != null;
 		}
 
 		#region HELPER
 
-		/// <summary>
-		/// The announced size in bytes, or null for a unit XG does not know.
-		/// </summary>
-		static Int64? ParseSize(System.Text.RegularExpressions.Match aMatch)
-		{
-			double sizeFormated;
-			string stringSize = aMatch.Groups["pack_size"].ToString().Replace("<", "").Replace(">", "");
-			if (Thread.CurrentThread.CurrentCulture.NumberFormat.NumberDecimalSeparator == ",")
-			{
-				stringSize = stringSize.Replace('.', ',');
-			}
-			double.TryParse(stringSize, out sizeFormated);
-
-			switch (aMatch.Groups["pack_add"].ToString().ToLower())
-			{
-				case "k":
-				case "kb":
-					return (Int64) (sizeFormated * 1024);
-
-				case "m":
-				case "mb":
-					return (Int64) (sizeFormated * 1024 * 1024);
-
-				case "g":
-				case "gb":
-					return (Int64) (sizeFormated * 1024 * 1024 * 1024);
-			}
-			return null;
-		}
-
 		static string LegacyName(string aName)
 		{
 			return System.Text.RegularExpressions.Regex.Replace(aName, @"[^a-z0-9,.;:_\(\)\[\]\s-]", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim();
-		}
-
-		string RemoveSpecialIrcCharsFromPacketName(string aData)
-		{
-			string tData = Helper.RemoveSpecialIrcChars(aData);
-			tData = tData.Replace("  ", " ");
-			return tData.RemoveSpecialChars();
 		}
 
 		#endregion

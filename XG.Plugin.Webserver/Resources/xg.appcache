@@ -27,6 +27,7 @@ CACHE:
 /3.3.3.2/Resources/js/controller/dialog/module.js
 /3.3.3.2/Resources/js/controller/dialog/offline.js
 /3.3.3.2/Resources/js/controller/dialog/password.js
+/3.3.3.2/Resources/js/controller/dialog/remoteSearch.js
 /3.3.3.2/Resources/js/controller/dialog/serverChannel.js
 /3.3.3.2/Resources/js/controller/dialog/shutdown.js
 /3.3.3.2/Resources/js/controller/dialog/xdcc.js
@@ -39,6 +40,7 @@ CACHE:
 /3.3.3.2/Resources/js/controller/main.js
 /3.3.3.2/Resources/js/controller/module.js
 /3.3.3.2/Resources/js/controller/notification.js
+/3.3.3.2/Resources/js/controller/remoteSearch.js
 /3.3.3.2/Resources/js/controller/search.js
 /3.3.3.2/Resources/js/controller/snapshot.js
 
@@ -96,6 +98,7 @@ CACHE:
 /3.3.3.2/Resources/templates/dialog/error.html
 /3.3.3.2/Resources/templates/dialog/offline.html
 /3.3.3.2/Resources/templates/dialog/password.html
+/3.3.3.2/Resources/templates/dialog/remoteSearch.html
 /3.3.3.2/Resources/templates/dialog/serverChannel.html
 /3.3.3.2/Resources/templates/dialog/shutdown.html
 /3.3.3.2/Resources/templates/dialog/xdcc.html

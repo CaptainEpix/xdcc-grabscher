@@ -30,6 +30,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
 using Meebey.SmartIrc4net;
+using XG.Business.RemoteSearch;
 using XG.Config.Properties;
 using XG.Extensions;
 using XG.Model.Domain;
@@ -99,12 +100,19 @@ namespace XG.Plugin.Irc
 
 		public event EventHandler<EventArgs<Server>> OnConnected = delegate {};
 		public event EventHandler<EventArgs<Server>> OnDisconnected = delegate {};
-		public event EventHandler<EventArgs<Model.Domain.Channel, string, string>> OnMessage = delegate {};
+
+		/// <summary>The channel, nick and text of a line, and whether the bot wrote it privately while it answers a search.</summary>
+		public event EventHandler<EventArgs<Model.Domain.Channel, string, string, bool>> OnMessage = delegate {};
 		public event EventHandler<EventArgs<string>> OnReadLine = delegate {};
 		public event EventHandler<EventArgs<Model.Domain.Channel>> OnChannelJoined = delegate {};
 		public event EventHandler<EventArgs<Bot>> OnBotJoined = delegate {};
 		public event EventHandler<EventArgs<Model.Domain.Channel, string>> OnUserJoined = delegate {};
 		public event EventHandler<EventArgs<Model.Domain.Channel, int>> OnQueueChannel = delegate {};
+
+		/// <summary>
+		/// Sees every private line (nick and text) first, no matter if its sender is in one of our channels.
+		/// </summary>
+		public Func<string, string, RemoteSearchHandling> PrivateLineFilter { get; set; }
 
 		#endregion
 
@@ -389,21 +397,7 @@ namespace XG.Plugin.Irc
 			Model.Domain.Channel tChan = null;
 			if (e.Data.Type == ReceiveType.QueryNotice)
 			{
-				if (!String.IsNullOrEmpty(e.Data.Nick))
-				{
-					var user = _client.GetIrcUser(e.Data.Nick);
-					if (user != null)
-					{
-						foreach (string channel in user.JoinedChannels)
-						{
-							tChan = Server.Channel(channel);
-							if (tChan != null)
-							{
-								break;
-							}
-						}
-					}
-				}
+				tChan = ChannelOfUser(e.Data.Nick);
 			}
 			else
 			{
@@ -411,7 +405,7 @@ namespace XG.Plugin.Irc
 			}
 			if (tChan != null)
 			{
-				OnMessage(this, new EventArgs<Model.Domain.Channel, string, string>(tChan, e.Data.Nick, e.Data.Message));
+				OnMessage(this, new EventArgs<Model.Domain.Channel, string, string, bool>(tChan, e.Data.Nick, e.Data.Message, false));
 			}
 		}
 
@@ -661,6 +655,7 @@ namespace XG.Plugin.Irc
 		void MessageReceived(IrcEventArgs e)
 		{
 			Model.Domain.Channel tChan = null;
+			bool duringSearch = false;
 
 			if (!String.IsNullOrEmpty(e.Data.Nick) &&
 			    e.Data.Nick.Equals("NickServ", StringComparison.OrdinalIgnoreCase))
@@ -668,33 +663,63 @@ namespace XG.Plugin.Irc
 				tChan = Server.Channels.FirstOrDefault(channel => channel.Enabled)
 				        ?? Server.Channels.FirstOrDefault();
 			}
-			else if (e.Data.Type == ReceiveType.QueryNotice || e is CtcpEventArgs)
+			else if (e is CtcpEventArgs)
 			{
-				if (!String.IsNullOrEmpty(e.Data.Nick))
-				{
-					var user = _client.GetIrcUser(e.Data.Nick);
-					if (user != null)
-					{
-						foreach (string channel in user.JoinedChannels)
-						{
-							tChan = Server.Channel(channel);
-							if (tChan != null)
-							{
-								break;
-							}
-						}
-					}
-				}
+				tChan = ChannelOfUser(e.Data.Nick);
 			}
-			else
+			else if (!String.IsNullOrEmpty(e.Data.Nick))
 			{
-				tChan = Server.Channel(e.Data.Channel);
+				if (PrivateLineFilter != null && e.Data.Message != null)
+				{
+					var handling = PrivateLineFilter(e.Data.Nick, e.Data.Message);
+					if (handling == RemoteSearchHandling.Consumed)
+					{
+						return;
+					}
+					duringSearch = handling == RemoteSearchHandling.DuringSearch;
+				}
+
+				tChan = ChannelOfUser(e.Data.Nick);
+				if (tChan != null && e.Data.Type != ReceiveType.QueryNotice)
+				{
+					// bots answer with notices, a private message is most likely a person or an ad. But a bot
+					// that answers searches with messages does the same when something is wrong with a download
+					var bot = tChan.Bot(e.Data.Nick);
+					if (bot == null || !bot.HasPacketRequestedByRemoteSearch)
+					{
+						return;
+					}
+					duringSearch = true;
+				}
 			}
 
 			if (tChan != null)
 			{
-				OnMessage(this, new EventArgs<Model.Domain.Channel, string, string>(tChan, e.Data.Nick,  e.Data.Message));
+				OnMessage(this, new EventArgs<Model.Domain.Channel, string, string, bool>(tChan, e.Data.Nick, e.Data.Message, duringSearch));
 			}
+		}
+
+		/// <summary>
+		/// The channel a private line belongs to. If the user is in several of our channels it is the
+		/// one with the bot XG wants something from, its packets are only stored in one of them.
+		/// </summary>
+		Model.Domain.Channel ChannelOfUser(string aNick)
+		{
+			var user = String.IsNullOrEmpty(aNick) ? null : _client.GetIrcUser(aNick);
+			if (user == null)
+			{
+				return null;
+			}
+			var channels = (from name in user.JoinedChannels let channel = Server.Channel(name) where channel != null select channel).ToArray();
+			if (channels.Length < 2)
+			{
+				return channels.FirstOrDefault();
+			}
+			return channels.FirstOrDefault(channel =>
+			{
+				var bot = channel.Bot(aNick);
+				return bot != null && bot.HasEnabledPacket;
+			}) ?? channels[0];
 		}
 
 		#endregion
@@ -916,6 +941,27 @@ namespace XG.Plugin.Irc
 			}
 
 			return true;
+		}
+
+		/// <summary>
+		/// Sends a private message, false if there is no connection.
+		/// </summary>
+		public bool TrySendMessage(string aUser, string aCommand)
+		{
+			try
+			{
+				SendMessage(aUser, aCommand);
+				return true;
+			}
+			catch (NotConnectedException)
+			{
+				return false;
+			}
+		}
+
+		public bool IsUserInChannel(string aChannel, string aUser)
+		{
+			return _client.GetChannelUser(aChannel, aUser) != null;
 		}
 
 		public IrcUser GetIrcUser(string aUser)

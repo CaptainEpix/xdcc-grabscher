@@ -165,5 +165,24 @@ namespace XG.Test.Business.Helper
 			var packet = new Packet { Id = aId };
 			return packet;
 		}
+
+		[Test]
+		public void SearchResultsAreRemovedAfterADayTest()
+		{
+			var servers = new Servers();
+			servers.Add("irc.alpha.example");
+			var server = servers.Server("irc.alpha.example");
+			server.AddChannel("#lounge");
+			var bot = new Bot { Name = "Paperbot", Connected = true };
+			server.Channel("#lounge").AddBot(bot);
+			DateTime old = DateTime.Now.AddHours(-25);
+			bot.AddPacket(new Packet { Id = 1, Name = "Announced", LastMentioned = old, RequestedByRemoteSearch = true });
+			bot.AddPacket(new Packet { Id = 2, Name = "Queued", LastMentioned = old, FromRemoteSearch = true, Enabled = true });
+			bot.AddPacket(new Packet { Id = 3, Name = "New", LastMentioned = DateTime.Now, FromRemoteSearch = true });
+			bot.AddPacket(new Packet { Id = 4, Name = "Old", LastMentioned = old, FromRemoteSearch = true });
+
+			Assert.AreEqual(1, XG.Business.Helper.Objects.RemoveOldRemoteSearchPackets(servers));
+			Assert.AreEqual(new[] { 1, 2, 3 }, (from packet in bot.Packets orderby packet.Id select packet.Id).ToArray());
+		}
 	}
 }

@@ -33,12 +33,15 @@ namespace XG.Plugin.Irc.Parser.Types.Xdcc
 		{
 			string[] regexes =
 			{
-				Helper.Magicstring + " Sending You (Your Queued |)Pack .*",
+				Helper.Magicstring + " Sending You (Your |)(Queued |)Pack .*",
 				Helper.Magicstring + " Sende dir jetzt die Datei .*"
 			};
 			var match = Helper.Match(aMessage, regexes);
 			if (match.Success)
 			{
+				int packId;
+				aBot.SendingPackId = int.TryParse(Helper.Match(aMessage, "Pack #(?<pack_id>\\d+)").Groups["pack_id"].ToString(), out packId) ? packId : 0;
+
 				if (aBot.State == Bot.States.Waiting)
 				{
 					aBot.State = Bot.States.Idle;

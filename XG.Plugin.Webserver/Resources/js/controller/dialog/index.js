@@ -29,6 +29,7 @@ define([
 	'./error',
 	'./offline',
 	'./password',
+	'./remoteSearch',
 	'./serverChannel',
 	'./shutdown',
 	'./xdcc'

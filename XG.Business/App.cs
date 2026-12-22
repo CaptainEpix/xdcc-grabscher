@@ -36,6 +36,7 @@ using XG.Model.Domain;
 using XG.Plugin;
 using log4net;
 using XG.Business.Helper;
+using XG.Business.RemoteSearch;
 
 namespace XG.Business
 {
@@ -185,6 +186,9 @@ namespace XG.Business
 			Snapshots.Servers = Servers;
 
 			Notifications = new Notifications();
+
+			RemoteSearcher.Default = new RemoteSearcher(Servers, new RemoteSearchStore(Settings.Default.GetAppDataPath() + "remote-search.json"));
+			FileActions.OnFileFinished += RemoteSearcher.Default.FileFinished;
 		}
 
 		public void Shutdown(object sender)

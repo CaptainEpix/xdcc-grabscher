@@ -33,6 +33,9 @@ using log4net.Core;
 using log4net.Layout;
 using log4net.Repository.Hierarchy;
 using XG.Business;
+#if REMOTE_SEARCH
+using XG.Business.RemoteSearch;
+#endif
 using XG.Config.Properties;
 using XG.Model.Domain;
 
@@ -95,6 +98,10 @@ class XgLab
 
 		// commands on stdin, like clicking in the web UI:
 		//   enable <bot> <pack>   disable <bot> <pack>   packets   quit
+		//   join <irc host> <irc port> <channel>
+		//   search-bot <irc host> <channel> <bot> <Disabled|PrivateSearch|XdccSearch>
+		//   search <irc host> <bot> <words>   searches
+		//   search-get <irc host> <bot> <pack>   download from the latest search on the bot
 		string line;
 		while ((line = Console.ReadLine()) != null && line != "quit")
 		{
@@ -126,6 +133,40 @@ class XgLab
 				packet.Enabled = aArgs[0] == "enable";
 				Console.WriteLine("LAB " + aArgs[0] + "d " + packet);
 				break;
+			case "join":
+				_app.Servers.Add(aArgs[1], int.Parse(aArgs[2]));
+				_app.Servers.Server(aArgs[1]).AddChannel(aArgs[3]);
+				_app.Servers.Server(aArgs[1]).Channel(aArgs[3]).Enabled = true;
+				break;
+#if REMOTE_SEARCH
+			case "search-bot":
+				Console.WriteLine("LAB search-bot " + aArgs[3] + " " + RemoteSearcher.Default.SaveBot(new RemoteSearchBot
+				{
+					Server = aArgs[1], Channel = aArgs[2], Nick = aArgs[3], Mode = (RemoteSearchMode) Enum.Parse(typeof(RemoteSearchMode), aArgs[4])
+				}));
+				break;
+			case "search":
+				var searchBot = RemoteSearcher.Default.Bots.First(b => b.Server == aArgs[1] && b.Nick == aArgs[2]);
+				var answer = RemoteSearcher.Default.Search(searchBot.Guid, string.Join(" ", aArgs.Skip(3)));
+				Console.WriteLine("LAB search " + aArgs[1] + " " + aArgs[2] + " " + answer.Error + (answer.FromMemory ? " from memory" : ""));
+				break;
+			case "searches":
+				foreach (var s in RemoteSearcher.Default.Sessions)
+				{
+					Console.WriteLine("LAB session " + s.Server + " " + s.Nick + " \"" + s.Term + "\" " + s.State + " " + s.Error + " results=" + s.Results.Count + " truncated=" + s.Truncated);
+					foreach (var r in s.Results)
+					{
+						Console.WriteLine("LAB result " + s.Server + " " + s.Nick + " #" + r.PackId + " " + r.DownloadState + " " + r.Name);
+					}
+				}
+				Console.WriteLine("LAB searches end");
+				break;
+			case "search-get":
+				var session = RemoteSearcher.Default.Sessions.First(s => s.Server == aArgs[1] && s.Nick == aArgs[2]);
+				var download = RemoteSearcher.Default.Download(session.Guid, session.Results.First(r => r.PackId == int.Parse(aArgs[3])).Guid, false);
+				Console.WriteLine("LAB search-get " + aArgs[2] + " " + aArgs[3] + " " + download.Error + " " + download.KnownName);
+				break;
+#endif
 			case "packets":
 				foreach (var p in packets)
 				{

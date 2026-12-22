@@ -43,6 +43,16 @@ namespace XG.Test.Plugin.Irc.Parser.Types
 			TestParse("** Per richiedere la lista: \"/MSG XXBOTNAME XDCC LIST\" **", "XDCC LIST");
 		}
 
+		[Test]
+		public void SearchAnswerDoesNotRequestListTest()
+		{
+			var parser = new XG.Plugin.Irc.Parser.Types.XdccList();
+			bool raised = false;
+			parser.OnXdccList += (sender, e) => raised = true;
+			parser.Parse(new XG.Plugin.Irc.Parser.Message { Channel = Channel, Nick = Bot.Name, Text = "Sorry, nothing was found, try a \"/MSG TestBot XDCC LIST\"", DuringSearch = true });
+			Assert.IsFalse(raised);
+		}
+
 		void TestParse(string aMessage, string aExpectedCommand)
 		{
 			var parser = new XG.Plugin.Irc.Parser.Types.XdccList();

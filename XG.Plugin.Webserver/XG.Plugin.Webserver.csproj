@@ -162,6 +162,8 @@
     <Compile Include="SignalR\Hub\HubAuthorizeAttribute.cs" />
     <Compile Include="SignalR\Hub\PacketHub.cs" />
     <Compile Include="SignalR\Hub\SearchHub.cs" />
+    <Compile Include="SignalR\Hub\HubAuthorizeCallsAttribute.cs" />
+    <Compile Include="SignalR\Hub\RemoteSearchHub.cs" />
     <Compile Include="SignalR\Hub\SnapshotHub.cs" />
     <Compile Include="SignalR\Hub\FileHub.cs" />
     <Compile Include="SignalR\Hub\AObjectHub.cs" />
@@ -236,6 +238,7 @@
     <EmbeddedResource Include="Resources\js\controller\index.js" />
     <EmbeddedResource Include="Resources\js\controller\module.js" />
     <EmbeddedResource Include="Resources\js\controller\packet.js" />
+    <EmbeddedResource Include="Resources\js\controller\remoteSearch.js" />
     <EmbeddedResource Include="Resources\js\controller\search.js" />
     <EmbeddedResource Include="Resources\js\filter\helper.js" />
     <EmbeddedResource Include="Resources\js\filter\index.js" />
@@ -271,6 +274,7 @@
     <EmbeddedResource Include="Resources\templates\dialog\config.html" />
     <EmbeddedResource Include="Resources\templates\dialog\error.html" />
     <EmbeddedResource Include="Resources\templates\dialog\password.html" />
+    <EmbeddedResource Include="Resources\templates\dialog\remoteSearch.html" />
     <EmbeddedResource Include="Resources\templates\dialog\serverChannel.html" />
     <EmbeddedResource Include="Resources\templates\dialog\xdcc.html" />
     <EmbeddedResource Include="Resources\js\filter\formatter\search.js" />
@@ -327,6 +331,7 @@
     <EmbeddedResource Include="Resources\js\controller\dialog\index.js" />
     <EmbeddedResource Include="Resources\js\controller\dialog\module.js" />
     <EmbeddedResource Include="Resources\js\controller\dialog\password.js" />
+    <EmbeddedResource Include="Resources\js\controller\dialog\remoteSearch.js" />
     <EmbeddedResource Include="Resources\js\controller\dialog\serverChannel.js" />
     <EmbeddedResource Include="Resources\js\controller\dialog\xdcc.js" />
     <EmbeddedResource Include="Resources\js\filter\formatter\channel.js" />

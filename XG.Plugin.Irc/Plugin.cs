@@ -28,6 +28,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using XG.Business.Helper;
+using XG.Business.RemoteSearch;
 using XG.Config.Properties;
 using XG.Extensions;
 using XG.Model.Domain;
@@ -36,7 +37,7 @@ using log4net;
 
 namespace XG.Plugin.Irc
 {
-	public class Plugin : APlugin
+	public class Plugin : APlugin, IRemoteSearchTransport
 	{
 		#region VARIABLES
 
@@ -67,6 +68,10 @@ namespace XG.Plugin.Irc
 			_parser.OnNotificationAdded += AddNotification;
 			_parser.OnRemoveDownload += (aSender, aEventArgs) => BotDisconnect(aEventArgs.Value1);
 			_parser.Initialize();
+			if (RemoteSearcher.Default != null)
+			{
+				RemoteSearcher.Default.Transport = this;
+			}
 			// know the public address before the first passive offer arrives
 			PassiveDcc.Prepare();
 
@@ -84,6 +89,10 @@ namespace XG.Plugin.Irc
 
 		protected override void StopRun()
 		{
+			if (RemoteSearcher.Default != null)
+			{
+				RemoteSearcher.Default.Transport = null;
+			}
 			_parser.DeInitialize();
 
 			foreach (var connection in _connections.ToArray())
@@ -473,6 +482,33 @@ namespace XG.Plugin.Irc
 		string CalculateXdccListFileName(Server aServer, string aBot)
 		{
 			return Settings.Default.TempPath + Helper.RemoveBadCharsFromFileName(aServer.Name + "." + aBot);
+		}
+
+		#endregion
+
+		#region REMOTE SEARCH
+
+		IrcConnection Connection(Server aServer)
+		{
+			return _connections.ToArray().FirstOrDefault(c => c.Server == aServer);
+		}
+
+		public RemoteSearchError CheckBot(Server aServer, Channel aChannel, string aNick)
+		{
+			var connection = Connection(aServer);
+			return connection != null ? connection.CheckSearchBot(aChannel, aNick) : RemoteSearchError.ServerNotConnected;
+		}
+
+		public bool IsListRunning(Server aServer, string aNick)
+		{
+			var connection = Connection(aServer);
+			return connection != null && connection.IsXdccListRunning(aNick);
+		}
+
+		public bool SendPrivateMessage(Server aServer, string aNick, string aText)
+		{
+			var connection = Connection(aServer);
+			return connection != null && connection.SendSearch(aNick, aText);
 		}
 
 		#endregion

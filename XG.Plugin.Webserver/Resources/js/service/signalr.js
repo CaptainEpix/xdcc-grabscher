@@ -26,7 +26,7 @@
 define(['./module'], function (ng) {
 	'use strict';
 
-	ng.service('SignalrService', ['$rootScope', function ($rootScope)
+	ng.service('SignalrService', ['$rootScope', '$timeout', function ($rootScope, $timeout)
 	{
 		this.isConnected = function(name)
 		{
@@ -36,6 +36,29 @@ define(['./module'], function (ng) {
 		this.getProxy = function(name)
 		{
 			return $.connection[name];
+		};
+
+		// calls a method of the hub, the callbacks are run by angular
+		this.call = function(name, method, args, done, fail)
+		{
+			var signalR = null;
+			try
+			{
+				var server = this.getProxy(name).server;
+				signalR = server[method].apply(server, args);
+			}
+			catch (e)
+			{
+				$timeout(fail);
+				return;
+			}
+			signalR.done(function (data)
+			{
+				$timeout(function () { done(data); });
+			}).fail(function ()
+			{
+				$timeout(fail);
+			});
 		};
 
 		this.attachEventCallback = function(name, eventCallback)

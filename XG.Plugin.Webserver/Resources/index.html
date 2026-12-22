@@ -70,6 +70,11 @@
 								<span class="glyphicon glyphicon-stats glyphiconBig" title="{{'Graphs'|translate}}"></span>
 							</a>
 						</li>
+						<li ng-class="{'active': slide == 6}">
+							<a href="#" ng-click="slideTo(6)">
+								<span class="glyphicon glyphicon-send glyphiconBig" title="{{'Remote search'|translate}}"></span>
+							</a>
+						</li>
 						<li id="notifications" class="dropdown" ng-controller="NotificationCtrl">
 							<a class="dropdown-toggle" ng-click="counter = 0; refresh()">
 								<span class="glyphicon glyphicon-exclamation-sign glyphiconBig" title="{{'Notifications'|translate}}"></span>
@@ -122,6 +127,12 @@
 									<a ng-click="openXdccDialog()">
 										<span class="glyphicon glyphicon-cloud-download"></span>
 										<span translate>XDCC link input</span>
+									</a>
+								</li>
+								<li>
+									<a ng-click="openRemoteSearchDialog()">
+										<span class="glyphicon glyphicon-send"></span>
+										<span translate>Bots for the remote search</span>
 									</a>
 								</li>
 								<li>
@@ -509,6 +520,77 @@
 					</div>
 					<div class="col-md-10">
 						<div flot days="days" groups="groups" snapshots="snapshots" style="height: 550px; width: 1000px;"></div>
+					</div>
+
+				</div>
+				<div ng-show="slide == 6" ng-controller="RemoteSearchCtrl" id="remoteSearch" class="item">
+
+					<div ng-show="loaded && bots.length == 0">
+						<p translate>RemoteSearch_NoBots</p>
+						<button type="button" class="btn btn-primary" ng-click="openRemoteSearchDialog()" translate>Choose bots</button>
+					</div>
+
+					<form class="form-inline" ng-show="bots.length > 0" ng-submit="send()">
+						<select class="form-control" ng-model="form.bot" ng-options="(bot.Nick + ' (' + bot.Channel + ', ' + bot.Server + ')') for bot in bots" title="{{'Bot'|translate}}"></select>
+						<input type="text" class="form-control" maxlength="200" ng-model="form.term" placeholder="{{'Search'|translate}}"/>
+						<button type="submit" class="btn btn-primary" ng-disabled="!form.term || !form.bot"><span class="glyphicon glyphicon-send"></span> <span translate>Send private search</span></button>
+						<button type="button" class="btn btn-default" ng-click="openRemoteSearchDialog()" translate>Choose bots</button>
+						<p class="help-block">
+							<span translate>RemoteSearch_Help</span> <code>{{command()}}</code>
+						</p>
+					</form>
+
+					<alert ng-show="refused" type="danger"><span>{{('RemoteSearch_Error_' + refused.Error)|translate:refused}}</span></alert>
+
+					<div class="recent" ng-show="sessions.length > 0">
+						<span translate>Last searches</span>:
+						<button type="button" class="btn btn-xs" ng-repeat="entry in sessions track by entry.Guid" ng-class="{'btn-info': entry.Guid == selected, 'btn-default': entry.Guid != selected}" ng-click="select(entry.Guid)" title="{{entry.Nick}}, {{entry.Server}}">{{entry.Term}}</button>
+					</div>
+
+					<div ng-if="session">
+						<p>
+							<span ng-show="session.Active" class="glyphicon glyphicon-asterisk animate-spin ScarletRedDark"></span>
+							<strong>{{session.Nick}}, {{session.Term}}:</strong>
+							<span ng-show="session.State != 'Failed'">{{('RemoteSearch_State_' + session.State)|translate:{Count: session.Results.length} }}</span>
+							<span ng-show="session.State == 'Failed'" class="ScarletRedDark">{{('RemoteSearch_Error_' + session.Error)|translate}}</span>
+							<button type="button" class="btn btn-default btn-xs" ng-show="session.Active" ng-click="cancel()" translate>Stop waiting</button>
+							<span ng-show="fromMemory" translate>RemoteSearch_FromMemory</span>
+						</p>
+						<alert ng-show="session.Truncated" type="warning"><span translate>RemoteSearch_Truncated</span></alert>
+
+						<table class="table" ng-show="session.Results.length > 0">
+							<thead>
+								<tr>
+									<th width="70" class="text-right sortable clickAble" ng-click="sortBy('Id')"><span ng-class="sortIcon('Id')"></span> <span translate>Id</span></th>
+									<th class="sortable clickAble" ng-click="sortBy('Name')"><span ng-class="sortIcon('Name')"></span> <span translate>Name</span></th>
+									<th width="80" class="text-right sortable clickAble" ng-click="sortBy('Size')"><span ng-class="sortIcon('Size')"></span> <span translate>Size</span></th>
+									<th width="190"></th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr ng-repeat="result in session.Results|orderBy:sort.by:sort.reverse track by result.Guid">
+									<td class="text-right">#{{result.Id}}</td>
+									<td class="fullText">
+										<span ng-show="result.Ambiguous" class="glyphicon glyphicon-warning-sign ScarletRedDark" title="{{'RemoteSearch_Ambiguous'|translate}}"></span>
+										{{result.Name}}
+										<div ng-if="notes[result.Guid]" class="ScarletRedDark">
+											{{('RemoteSearch_Error_' + notes[result.Guid].Error)|translate:notes[result.Guid]}}
+											<button type="button" class="btn btn-warning btn-xs" ng-show="notes[result.Guid].Error == 'OtherFileKnown'" ng-click="download(result, true)" translate>Download anyway</button>
+										</div>
+									</td>
+									<td class="text-right">{{result.Size|size2Human}}</td>
+									<td class="text-right">
+										<span ng-show="result.State != 'None'">{{('RemoteSearch_Download_' + result.State)|translate}}</span>
+										<button type="button" class="btn btn-success btn-xs" ng-show="result.State == 'None' || result.State == 'Stopped'" ng-click="download(result, false)"><span class="glyphicon glyphicon-cloud-download"></span> <span translate>Download</span></button>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+
+						<div ng-show="session.Messages.length > 0">
+							<span translate>RemoteSearch_Messages</span>
+							<pre class="messages">{{session.Messages.join('\n')}}</pre>
+						</div>
 					</div>
 
 				</div>
